@@ -36,6 +36,9 @@ public interface MediaDao {
     @Query("SELECT * FROM media ORDER BY modifiedAt DESC")
     LiveData<List<MediaEntity>> getAllMediaLiveData();
 
+    @Query("SELECT * FROM media ORDER BY modifiedAt DESC")
+    List<MediaEntity> getAllMediaSync();
+
     @Query("SELECT * FROM media WHERE mediaType = :mediaType ORDER BY modifiedAt DESC")
     LiveData<List<MediaEntity>> getMediaByTypeLiveData(String mediaType);
 

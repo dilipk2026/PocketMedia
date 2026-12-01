@@ -1,3 +1,119 @@
 <resources>
     <string name="app_name">PocketMedia</string>
+
+    <!-- Navigation Labels -->
+    <string name="nav_dashboard">Dashboard</string>
+    <string name="nav_folders">Folders</string>
+    <string name="nav_media">Media</string>
+    <string name="nav_devices">Devices</string>
+    <string name="nav_security">Security</string>
+    <string name="nav_downloads">Downloads</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Dashboard Strings -->
+    <string name="dashboard_title">PocketMedia Dashboard</string>
+    <string name="server_status_running">Server Running</string>
+    <string name="server_status_stopped">Server Stopped</string>
+    <string name="start_server">Start Server</string>
+    <string name="stop_server">Stop Server</string>
+    <string name="copy_url">Copy URL</string>
+    <string name="exit_app">Exit App</string>
+    <string name="admin_security_configured">Configured &amp; Active</string>
+    <string name="admin_security_needed">Admin Password Recommended</string>
+
+    <!-- Action & UI Strings -->
+    <string name="back">Back</string>
+    <string name="refresh">Refresh</string>
+    <string name="open">Open</string>
+    <string name="cancel">Cancel</string>
+    <string name="pause">Pause</string>
+    <string name="resume">Resume</string>
+    <string name="save_image">Save Image</string>
+    <string name="share_image">Share Image</string>
+    <string name="export_csv">Export CSV</string>
+
+    <!-- Gallery & Media Strings -->
+    <string name="smart_media_gallery">Smart Media Gallery</string>
+    <string name="grid_view">Grid View</string>
+    <string name="list_view">List View</string>
+    <string name="search_hint">Search media by name...</string>
+    <string name="no_media_found">No media items found</string>
+
+    <!-- Download Manager Strings -->
+    <string name="download_manager">Download Manager</string>
+    <string name="clear_history">Clear History</string>
+    <string name="active_queued">Active / Queued</string>
+    <string name="downloaded_data">Downloaded Data</string>
+    <string name="no_downloads_found">No downloads in progress or history</string>
+
+    <!-- Security Center Strings -->
+    <string name="security_center">Security Center</string>
+    <string name="security_status_protected">🛡️ Active &amp; Protected</string>
+    <string name="security_status_warning">⚠️ Admin Password Recommended</string>
+    <string name="registered_devices">Registered Devices</string>
+    <string name="active_sessions">Active Sessions</string>
+    <string name="security_audit_log">Security Audit Log</string>
+    <string name="clear_logs">Clear Logs</string>
+
+    <!-- Settings Strings -->
+    <string name="application_settings">Application Settings</string>
+    <string name="appearance_theme">Appearance &amp; Theme</string>
+    <string name="theme_dark">Dark Theme</string>
+    <string name="theme_light">Light Theme</string>
+    <string name="theme_system">Follow System</string>
+    <string name="website_customization">Website Customization</string>
+    <string name="save_settings">Save Settings</string>
+
+    <!-- Hubs & Studio Strings -->
+    <string name="server_link_sharing">Server Link &amp; Sharing</string>
+    <string name="sharing_activity_logs">Sharing &amp; Activity Logs</string>
+    <string name="backup_restore_center">Backup &amp; Restore Center</string>
+    <string name="website_studio_customizer">Website Studio &amp; Customizer</string>
+    <string name="website_live_preview">Live Website Preview</string>
+    <string name="export_backup">Export System Backup</string>
+    <string name="restore_backup">Restore Backup File</string>
+    <string name="repair_index">Repair Index</string>
+    <string name="cleanup_storage">Cleanup Storage</string>
+    <string name="website_studio">Website Studio</string>
+    <string name="system_maintenance_backup">System Maintenance &amp; Backup</string>
+    <string name="open_backup_center">Open Backup &amp; Recovery Center</string>
+    <string name="about_developer_title">About PocketMedia &amp; Developer</string>
+    <string name="about_developer_name">Developer: Dilip</string>
+    <string name="about_app_version">Version: 2.0.0 (Build 1)</string>
+    <string name="about_app_desc">Personal Android Media Hosting &amp; Streaming Platform. Pure Java 17, Room DB v5, NanoHTTPD Server, Media3 ExoPlayer.</string>
+    <string name="about_platform_details">About Platform Details</string>
+
+    <!-- Image Accessibility Content Descriptions -->
+    <string name="pocketmedia_logo">PocketMedia Logo</string>
+    <string name="security_icon">Security Icon</string>
+    <string name="photos_icon">Photos Icon</string>
+    <string name="videos_icon">Videos Icon</string>
+    <string name="folders_icon">Shared Folders Icon</string>
+    <string name="devices_icon">Connected Devices Icon</string>
+    <string name="sharing_icon">Sharing Icon</string>
+    <string name="refresh_address">Refresh Address</string>
+    <string name="connect_wifi_hint">Connect devices to the same Wi-Fi / LAN network.</string>
+    <string name="copy_link">Copy Link</string>
+    <string name="share_link">Share Link</string>
+    <string name="local_qr_code_title">Local Server QR Code</string>
+    <string name="scan_camera_hint">Scan with mobile camera to open PocketMedia</string>
+    <string name="qr_code_desc">Server URL QR Code</string>
+
+    <!-- Backup & Studio Detailed Strings -->
+    <string name="create_system_backup_title">Create System Backup</string>
+    <string name="create_backup_desc">Exports settings, shared folder paths, media metadata index, user roles, and system preferences to a verified JSON package with SHA-256 checksum.</string>
+    <string name="restore_system_backup_title">Restore System Backup</string>
+    <string name="restore_backup_desc">Select a backup file to verify structure, check SHA-256 integrity, and restore settings and folder references.</string>
+    <string name="diagnostics_repair_title">Diagnostics &amp; Media Index Repair</string>
+    <string name="diagnostics_repair_desc">Audit indexed media entries, remove stale database references, clear temporary cache files, and export sanitized system diagnostic reports.</string>
+    <string name="website_theme_preset">Website Theme Preset</string>
+    <string name="brand_content_customization">Brand &amp; Content Customization</string>
+    <string name="welcome_subtitle_hint">Welcome Message / Hero Subtitle</string>
+    <string name="announcement_banner_hint">Announcement Banner</string>
+    <string name="gallery_layout_accent">Gallery Layout &amp; Accent Color</string>
+    <string name="publish_website">Publish Website</string>
+    <string name="rollback_version">Rollback Version</string>
+    <string name="smart_albums_manager">Smart Albums Manager</string>
+    <string name="create_smart_album">Create Smart Album</string>
+    <string name="system_protection_status">System Protection Status</string>
 </resources>

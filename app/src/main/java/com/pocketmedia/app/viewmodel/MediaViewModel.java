@@ -13,22 +13,27 @@ import java.util.List;
 
 public class MediaViewModel extends AndroidViewModel {
 
-    private final AppDatabase database;
+    private final LiveData<List<MediaEntity>> allMedia;
+    private final LiveData<List<MediaEntity>> photos;
+    private final LiveData<List<MediaEntity>> videos;
 
     public MediaViewModel(@NonNull Application application) {
         super(application);
-        database = AppDatabase.getInstance(application);
+        AppDatabase database = AppDatabase.getInstance(application);
+        allMedia = database.mediaDao().getAllMediaLiveData();
+        photos = database.mediaDao().getMediaByTypeLiveData("IMAGE");
+        videos = database.mediaDao().getMediaByTypeLiveData("VIDEO");
     }
 
     public LiveData<List<MediaEntity>> getAllMedia() {
-        return database.mediaDao().getAllMediaLiveData();
+        return allMedia;
     }
 
     public LiveData<List<MediaEntity>> getPhotos() {
-        return database.mediaDao().getMediaByTypeLiveData("IMAGE");
+        return photos;
     }
 
     public LiveData<List<MediaEntity>> getVideos() {
-        return database.mediaDao().getMediaByTypeLiveData("VIDEO");
+        return videos;
     }
 }

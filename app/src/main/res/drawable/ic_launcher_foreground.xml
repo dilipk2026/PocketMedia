@@ -3,23 +3,19 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Phone Frame -->
-    <path
-        android:fillColor="#6366F1"
-        android:pathData="M72,24H36c-4.4,0 -8,3.6 -8,8v44c0,4.4 3.6,8 8,8h36c4.4,0 8,-3.6 8,-8V32C80,27.6 76.4,24 72,24zM74,76c0,1.1 -0.9,2 -2,2H36c-1.1,0 -2,-0.9 -2,-2V32c0,-1.1 0.9,-2 2,-2h36c1.1,0 2,0.9 2,2V76z"/>
-    <!-- Screen Accent -->
-    <path
-        android:fillColor="#1E1B4B"
-        android:pathData="M36,32h36v44H36z"/>
-    <!-- Play Triangle -->
-    <path
-        android:fillColor="#10B981"
-        android:pathData="M48,42v24l18,-12z"/>
-    <!-- Antenna Signal Rays -->
     <path
         android:fillColor="#8B5CF6"
-        android:pathData="M54,16c-8.8,0 -16,7.2 -16,16h4c0,-6.6 5.4,-12 12,-12s12,5.4 12,12h4C70,23.2 62.8,16 54,16z"/>
+        android:pathData="M54,14c-22.1,0 -40,17.9 -40,40h6c0,-18.8 15.2,-34 34,-34s34,15.2 34,34h6C94,31.9 76.1,14 54,14z" />
     <path
         android:fillColor="#06B6D4"
-        android:pathData="M54,20c-6.6,0 -12,5.4 -12,12h4c0,-4.4 3.6,-8 8,-8s8,3.6 8,8h4C66,25.4 60.6,20 54,20z"/>
+        android:pathData="M54,24c-16.6,0 -30,13.4 -30,30h6c0,-13.3 10.7,-24 24,-24s24,10.7 24,24h6C84,37.4 70.6,24 54,24z" />
+    <path
+        android:fillColor="#6366F1"
+        android:pathData="M68,30H40c-4.4,0 -8,3.6 -8,8v36c0,4.4 3.6,8 8,8h28c4.4,0 8,-3.6 8,-8V38C76,33.6 72.4,30 68,30zM72,74c0,1.1 -0.9,2 -2,2H38c-1.1,0 -2,-0.9 -2,-2V38c0,-1.1 0.9,-2 2,-2h32c1.1,0 2,0.9 2,2V74z" />
+    <path
+        android:fillColor="#0F172A"
+        android:pathData="M36,36h36v38H36z" />
+    <path
+        android:fillColor="#10B981"
+        android:pathData="M48,44v20l16,-10z" />
 </vector>

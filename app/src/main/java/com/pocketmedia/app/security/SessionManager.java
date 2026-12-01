@@ -60,7 +60,7 @@ public class SessionManager {
         }
 
         DeviceEntity device = deviceDao.getById(session.deviceId);
-        if (device == null) {
+        if (device == null || device.isBlocked) {
             return null;
         }
 

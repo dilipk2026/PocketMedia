@@ -58,6 +58,83 @@ const Gallery = {
         }
     },
 
+    async loadDuplicates() {
+        const token = Auth.getToken();
+        try {
+            const res = await fetch('/api/duplicates', {
+                headers: { 'Authorization': 'Bearer ' + token }
+            });
+            if (!res.ok) return [];
+            const data = await res.json();
+            const payload = data.data || data;
+            return payload.groups || [];
+        } catch (e) {
+            return [];
+        }
+    },
+
+    renderDuplicates(containerId, groups) {
+        const container = document.getElementById(containerId);
+        if (!container) return;
+        container.innerHTML = '';
+
+        if (!groups || groups.length === 0) return;
+
+        groups.forEach(group => {
+            const box = document.createElement('div');
+            box.className = 'info-card';
+            box.style.maxWidth = '100%';
+            box.style.marginBottom = '20px';
+
+            const header = document.createElement('h3');
+            header.style.marginBottom = '12px';
+            header.style.fontSize = '16px';
+            header.textContent = `Group (${group.items.length} files) - ${this.formatSize(group.size)}`;
+            box.appendChild(header);
+
+            const grid = document.createElement('div');
+            grid.className = 'media-grid';
+            box.appendChild(grid);
+
+            this.renderGridElements(grid, group.items, false);
+            container.appendChild(box);
+        });
+    },
+
+    renderGridElements(container, items, isSelectMode = false) {
+        if (!container || !items) return;
+        const token = Auth.getToken();
+
+        items.forEach((item, index) => {
+            const card = document.createElement('div');
+            card.className = 'media-card';
+            if (Downloads.selectedIds.has(item.id)) card.classList.add('selected');
+
+            const isVideo = item.mediaType === 'VIDEO';
+            const thumbUrl = `/api/thumbnail?id=${item.id}&token=${token}`;
+            const ext = item.displayName.split('.').pop().toUpperCase();
+
+            card.innerHTML = `
+                <div class="thumbnail-wrapper">
+                    <img src="${thumbUrl}" alt="${item.displayName}" loading="lazy" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\\'http://www.w3.org/2000/svg\\' width=\\'100\\' height=\\'100\\'><rect width=\\'100\\' height=\\'100\\' fill=\\'%231e293b\\'/></svg>'">
+                    ${isVideo ? '<div class="play-overlay">▶</div>' : ''}
+                    <span class="media-badge">${ext}</span>
+                </div>
+                <div class="media-info">
+                    <div class="media-title">${item.displayName}</div>
+                    <div class="media-sub">${this.formatSize(item.size)}</div>
+                </div>
+            `;
+
+            card.addEventListener('click', () => {
+                this.currentIndex = index;
+                this.openPreview(item);
+            });
+
+            container.appendChild(card);
+        });
+    },
+
     renderGrid(containerId, items, isSelectMode = false) {
         const container = document.getElementById(containerId);
         if (!container) return;

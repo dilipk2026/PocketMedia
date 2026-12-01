@@ -127,8 +127,17 @@ public class AuthManager {
             owner = userDao.getOwner();
         }
 
+        long ownerId;
+        if (owner != null) {
+            ownerId = owner.id;
+        } else {
+            long now = System.currentTimeMillis();
+            UserEntity newOwner = new UserEntity("Owner", "OWNER", "ACTIVE", null, null, now, now);
+            ownerId = userDao.insert(newOwner);
+        }
+
         SecurityManager.resetFailedAttempts(clientIp);
-        long deviceId = getOrCreateDevice(context, owner.id, deviceLabel, fingerprint, clientIp, deviceType);
+        long deviceId = getOrCreateDevice(context, ownerId, deviceLabel, fingerprint, clientIp, deviceType);
         return SessionManager.createSession(context, deviceId);
     }
 
@@ -157,9 +166,31 @@ public class AuthManager {
                     deviceType != null ? deviceType : "Web Browser",
                     clientIp,
                     now,
-                    now
+                    now,
+                    false
             );
             return deviceDao.insert(newDevice);
+        }
+    }
+
+    public static void blockDevice(Context context, long deviceId) {
+        AppDatabase db = AppDatabase.getInstance(context);
+        DeviceDao deviceDao = db.deviceDao();
+        DeviceEntity device = deviceDao.getById(deviceId);
+        if (device != null) {
+            device.isBlocked = true;
+            deviceDao.update(device);
+            SessionManager.revokeAllForDevice(context, deviceId);
+        }
+    }
+
+    public static void unblockDevice(Context context, long deviceId) {
+        AppDatabase db = AppDatabase.getInstance(context);
+        DeviceDao deviceDao = db.deviceDao();
+        DeviceEntity device = deviceDao.getById(deviceId);
+        if (device != null) {
+            device.isBlocked = false;
+            deviceDao.update(device);
         }
     }
 

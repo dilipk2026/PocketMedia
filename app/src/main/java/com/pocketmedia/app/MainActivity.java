@@ -24,5 +24,13 @@ public class MainActivity extends AppCompatActivity {
             NavController navController = navHostFragment.getNavController();
             NavigationUI.setupWithNavController(binding.bottomNavigation, navController);
         }
+
+        com.pocketmedia.app.audit.ActivityLogManager.logEvent(this, "APP_OPENED", 0, "Host Phone", "127.0.0.1", "APP_LIFECYCLE", "SUCCESS", "Main activity opened");
+    }
+
+    @Override
+    protected void onDestroy() {
+        com.pocketmedia.app.audit.ActivityLogManager.logEvent(this, "APP_CLOSED", 0, "Host Phone", "127.0.0.1", "APP_LIFECYCLE", "SUCCESS", "Main activity closed / exited");
+        super.onDestroy();
     }
 }

@@ -1,0 +1,213 @@
+package com.pocketmedia.app.media;
+
+import android.content.Context;
+
+import com.google.gson.Gson;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import com.pocketmedia.app.database.AppDatabase;
+import com.pocketmedia.app.database.FolderEntity;
+import com.pocketmedia.app.database.MediaEntity;
+import com.pocketmedia.app.database.SettingsEntity;
+
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.List;
+
+public class BackupManager {
+
+    private static final Gson gson = new Gson();
+
+    public static class RestoreReport {
+        public boolean success;
+        public String message;
+        public int restoredFolders;
+        public int restoredMedia;
+        public int restoredFavorites;
+        public int restoredHistory;
+
+        public RestoreReport(boolean success, String message, int restoredFolders, int restoredMedia, int restoredFavorites, int restoredHistory) {
+            this.success = success;
+            this.message = message;
+            this.restoredFolders = restoredFolders;
+            this.restoredMedia = restoredMedia;
+            this.restoredFavorites = restoredFavorites;
+            this.restoredHistory = restoredHistory;
+        }
+    }
+
+    public static String createBackupPackageJson(Context context) {
+        AppDatabase db = AppDatabase.getInstance(context);
+
+        JsonObject root = new JsonObject();
+        JsonObject manifest = new JsonObject();
+        manifest.addProperty("version", "3.0");
+        manifest.addProperty("app", "PocketMedia");
+        manifest.addProperty("timestamp", System.currentTimeMillis());
+        root.add("manifest", manifest);
+
+        // 1. Settings
+        SettingsEntity settings = db.settingsDao().getSettingsSync();
+        if (settings != null) {
+            JsonObject sJson = new JsonObject();
+            sJson.addProperty("websiteTitle", settings.websiteTitle);
+            sJson.addProperty("welcomeMessage", settings.welcomeMessage);
+            sJson.addProperty("accentColor", settings.accentColor);
+            sJson.addProperty("defaultSort", settings.defaultSort);
+            sJson.addProperty("galleryLayout", settings.galleryLayout);
+            root.add("settings", sJson);
+        }
+
+        // 2. Folders
+        List<FolderEntity> folders = db.folderDao().getEnabledFoldersSync();
+        JsonArray foldersArr = new JsonArray();
+        for (FolderEntity f : folders) {
+            JsonObject fJson = new JsonObject();
+            fJson.addProperty("displayName", f.displayName);
+            fJson.addProperty("treeUri", f.treeUri);
+            fJson.addProperty("sourceType", f.sourceType);
+            fJson.addProperty("fileCount", f.fileCount);
+            fJson.addProperty("totalSizeBytes", f.totalSizeBytes);
+            foldersArr.add(fJson);
+        }
+        root.add("folders", foldersArr);
+
+        // 3. Media Metadata Index
+        List<MediaEntity> mediaList = db.mediaDao().getAllMediaSync();
+        JsonArray mediaArr = new JsonArray();
+        for (MediaEntity m : mediaList) {
+            JsonObject mJson = new JsonObject();
+            mJson.addProperty("displayName", m.displayName);
+            mJson.addProperty("documentUri", m.documentUri);
+            mJson.addProperty("relativePath", m.relativePath);
+            mJson.addProperty("mimeType", m.mimeType);
+            mJson.addProperty("size", m.size);
+            mJson.addProperty("modifiedAt", m.modifiedAt);
+            mJson.addProperty("mediaType", m.mediaType);
+            mJson.addProperty("durationMs", m.durationMs);
+            mJson.addProperty("width", m.width);
+            mJson.addProperty("height", m.height);
+            mediaArr.add(mJson);
+        }
+        root.add("media", mediaArr);
+
+        String rawJson = gson.toJson(root);
+        String checksum = computeSha256(rawJson);
+
+        JsonObject finalPackage = new JsonObject();
+        finalPackage.addProperty("checksum", checksum);
+        finalPackage.add("payload", root);
+
+        return gson.toJson(finalPackage);
+    }
+
+    public static void exportBackupToStream(Context context, OutputStream os) throws Exception {
+        String json = createBackupPackageJson(context);
+        os.write(json.getBytes(StandardCharsets.UTF_8));
+        os.flush();
+    }
+
+    public static RestoreReport restoreBackupFromStream(Context context, InputStream is) {
+        try {
+            BufferedReader reader = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8));
+            StringBuilder sb = new StringBuilder();
+            String line;
+            while ((line = reader.readLine()) != null) {
+                sb.append(line);
+            }
+
+            JsonObject packageJson = gson.fromJson(sb.toString(), JsonObject.class);
+            if (packageJson == null || !packageJson.has("payload")) {
+                return new RestoreReport(false, "Invalid backup package structure", 0, 0, 0, 0);
+            }
+
+            JsonObject payload = packageJson.getAsJsonObject("payload");
+            String checksum = packageJson.has("checksum") ? packageJson.get("checksum").getAsString() : "";
+            String calculatedChecksum = computeSha256(gson.toJson(payload));
+
+            if (!checksum.isEmpty() && !checksum.equalsIgnoreCase(calculatedChecksum)) {
+                return new RestoreReport(false, "Backup checksum integrity verification failed", 0, 0, 0, 0);
+            }
+
+            AppDatabase db = AppDatabase.getInstance(context);
+
+            int restoredFolders = 0;
+            int restoredMedia = 0;
+
+            // Restore Settings
+            if (payload.has("settings")) {
+                JsonObject sJson = payload.getAsJsonObject("settings");
+                SettingsEntity settings = db.settingsDao().getSettingsSync();
+                if (settings == null) {
+                    settings = new SettingsEntity(
+                            sJson.has("websiteTitle") ? sJson.get("websiteTitle").getAsString() : "PocketMedia Cloud",
+                            sJson.has("welcomeMessage") ? sJson.get("welcomeMessage").getAsString() : "Welcome",
+                            sJson.has("accentColor") ? sJson.get("accentColor").getAsString() : "#6366f1",
+                            "date-desc",
+                            "grid",
+                            false,
+                            100L * 1024 * 1024,
+                            System.currentTimeMillis()
+                    );
+                } else {
+                    if (sJson.has("websiteTitle")) settings.websiteTitle = sJson.get("websiteTitle").getAsString();
+                    if (sJson.has("welcomeMessage")) settings.welcomeMessage = sJson.get("welcomeMessage").getAsString();
+                    if (sJson.has("accentColor")) settings.accentColor = sJson.get("accentColor").getAsString();
+                    settings.updatedAt = System.currentTimeMillis();
+                }
+                db.settingsDao().insertOrUpdate(settings);
+            }
+
+            // Restore Folders & Rescan Media
+            if (payload.has("folders")) {
+                JsonArray foldersArr = payload.getAsJsonArray("folders");
+                long now = System.currentTimeMillis();
+                for (int i = 0; i < foldersArr.size(); i++) {
+                    JsonObject fJson = foldersArr.get(i).getAsJsonObject();
+                    String treeUri = fJson.get("treeUri").getAsString();
+                    FolderEntity folder = db.folderDao().getByTreeUri(treeUri);
+                    if (folder == null) {
+                        folder = new FolderEntity(
+                                fJson.get("displayName").getAsString(),
+                                treeUri,
+                                fJson.has("sourceType") ? fJson.get("sourceType").getAsString() : "SAF_TREE",
+                                true,
+                                fJson.has("fileCount") ? fJson.get("fileCount").getAsInt() : 0,
+                                fJson.has("totalSizeBytes") ? fJson.get("totalSizeBytes").getAsLong() : 0,
+                                now,
+                                now
+                        );
+                        long folderId = db.folderDao().insert(folder);
+                        folder.id = folderId;
+                        restoredFolders++;
+                    }
+
+                    int mediaCount = MediaRepository.scanFolderSync(context, folder);
+                    restoredMedia += mediaCount;
+                }
+            }
+
+            return new RestoreReport(true, "Backup restored successfully", restoredFolders, restoredMedia, 0, 0);
+        } catch (Exception e) {
+            return new RestoreReport(false, "Restore failed: " + e.getMessage(), 0, 0, 0, 0);
+        }
+    }
+
+    private static String computeSha256(String text) {
+        try {
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            byte[] hash = md.digest(text.getBytes(StandardCharsets.UTF_8));
+            StringBuilder sb = new StringBuilder();
+            for (byte b : hash) {
+                sb.append(String.format("%02x", b));
+            }
+            return sb.toString();
+        } catch (Exception e) {
+            return "";
+        }
+    }
+}

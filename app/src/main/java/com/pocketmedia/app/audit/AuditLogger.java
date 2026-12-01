@@ -13,10 +13,10 @@ public class AuditLogger {
             AccessLogEntity logEntity = new AccessLogEntity(
                     userId,
                     deviceId,
-                    clientIp,
-                    action,
-                    details,
-                    result,
+                    clientIp != null ? clientIp : "127.0.0.1",
+                    action != null ? action : "UNKNOWN",
+                    details != null ? details : "",
+                    result != null ? result : "SUCCESS",
                     System.currentTimeMillis()
             );
             db.accessLogDao().insert(logEntity);

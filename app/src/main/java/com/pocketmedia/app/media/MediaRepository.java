@@ -12,12 +12,26 @@ import com.pocketmedia.app.database.MediaDao;
 import com.pocketmedia.app.database.MediaEntity;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class MediaRepository {
 
     public interface OnScanCompleteListener {
         void onComplete(int indexedCount);
+    }
+
+    public static class DuplicateGroup {
+        public String key;
+        public long size;
+        public List<MediaEntity> items;
+
+        public DuplicateGroup(String key, long size, List<MediaEntity> items) {
+            this.key = key;
+            this.size = size;
+            this.items = items;
+        }
     }
 
     public static void scanAllFolders(Context context, OnScanCompleteListener listener) {
@@ -42,6 +56,10 @@ public class MediaRepository {
                 listener.onComplete(count);
             }
         });
+    }
+
+    public static int scanFolderSync(Context context, FolderEntity folder) {
+        return performFolderScan(context, folder);
     }
 
     private static int performFolderScan(Context context, FolderEntity folder) {
@@ -88,7 +106,10 @@ public class MediaRepository {
                 String mimeType = file.getType();
                 String name = file.getName();
 
-                if (mimeType == null && name != null) {
+                String fileExtMime = name != null ? getMimeTypeFromFileName(name) : null;
+                if (fileExtMime != null) {
+                    mimeType = fileExtMime;
+                } else if (mimeType == null && name != null) {
                     mimeType = getMimeTypeFromFileName(name);
                 }
 
@@ -108,6 +129,10 @@ public class MediaRepository {
                         if ("VIDEO".equals(mediaType)) {
                             MediaMetadataManager.MediaDetails details = MediaMetadataManager.extractVideoMetadata(context, file.getUri());
                             durationMs = details.durationMs;
+                            width = details.width;
+                            height = details.height;
+                        } else if ("IMAGE".equals(mediaType)) {
+                            MediaMetadataManager.MediaDetails details = MediaMetadataManager.extractImageMetadata(context, file.getUri());
                             width = details.width;
                             height = details.height;
                         }
@@ -132,18 +157,58 @@ public class MediaRepository {
         }
     }
 
+    public static List<DuplicateGroup> getDuplicateGroups(Context context) {
+        AppDatabase db = AppDatabase.getInstance(context);
+        List<MediaEntity> allMedia = db.mediaDao().getAllMediaSync();
+        Map<String, List<MediaEntity>> sizeMap = new HashMap<>();
+
+        for (MediaEntity m : allMedia) {
+            if (m.size <= 0) continue;
+            String key = m.mediaType + "_" + m.size + (m.durationMs > 0 ? "_" + (m.durationMs / 1000) : "");
+            if (!sizeMap.containsKey(key)) {
+                sizeMap.put(key, new ArrayList<>());
+            }
+            sizeMap.get(key).add(m);
+        }
+
+        List<DuplicateGroup> result = new ArrayList<>();
+        for (Map.Entry<String, List<MediaEntity>> entry : sizeMap.entrySet()) {
+            if (entry.getValue().size() > 1) {
+                result.add(new DuplicateGroup(entry.getKey(), entry.getValue().get(0).size, entry.getValue()));
+            }
+        }
+        return result;
+    }
+
     private static String getMimeTypeFromFileName(String fileName) {
+        if (fileName == null) return null;
         String lower = fileName.toLowerCase();
+
+        // Images
         if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) return "image/jpeg";
         if (lower.endsWith(".png")) return "image/png";
         if (lower.endsWith(".webp")) return "image/webp";
         if (lower.endsWith(".gif")) return "image/gif";
         if (lower.endsWith(".bmp")) return "image/bmp";
+        if (lower.endsWith(".heic") || lower.endsWith(".heif")) return "image/heif";
+        if (lower.endsWith(".svg")) return "image/svg+xml";
+        if (lower.endsWith(".ico")) return "image/x-icon";
+        if (lower.endsWith(".tiff") || lower.endsWith(".tif")) return "image/tiff";
+
+        // Videos
         if (lower.endsWith(".mp4")) return "video/mp4";
         if (lower.endsWith(".mkv")) return "video/x-matroska";
         if (lower.endsWith(".mov")) return "video/quicktime";
         if (lower.endsWith(".webm")) return "video/webm";
         if (lower.endsWith(".avi")) return "video/x-msvideo";
+        if (lower.endsWith(".flv")) return "video/x-flv";
+        if (lower.endsWith(".wmv")) return "video/x-ms-wmv";
+        if (lower.endsWith(".3gp") || lower.endsWith(".3g2")) return "video/3gpp";
+        if (lower.endsWith(".m4v")) return "video/x-m4v";
+        if (lower.endsWith(".ts") || lower.endsWith(".mts") || lower.endsWith(".m2ts")) return "video/mp2t";
+        if (lower.endsWith(".ogv")) return "video/ogg";
+        if (lower.endsWith(".mpg") || lower.endsWith(".mpeg")) return "video/mpeg";
+
         return null;
     }
 }

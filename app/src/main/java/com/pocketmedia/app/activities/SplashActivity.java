@@ -23,6 +23,7 @@ public class SplashActivity extends AppCompatActivity {
         // Pre-initialize Room Database on background executor
         AppDatabase.databaseWriteExecutor.execute(() -> {
             AppDatabase.getInstance(getApplicationContext());
+            com.pocketmedia.app.audit.ActivityLogManager.logEvent(getApplicationContext(), "APP_LAUNCHED", 0, "Host Phone", "127.0.0.1", "APP_LIFECYCLE", "SUCCESS", "PocketMedia splash launched");
         });
 
         new Handler(Looper.getMainLooper()).postDelayed(() -> {

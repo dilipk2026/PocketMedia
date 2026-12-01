@@ -23,9 +23,14 @@ import java.util.concurrent.Executors;
         AccessLogEntity.class,
         FavoriteEntity.class,
         PlaybackHistoryEntity.class,
-        SettingsEntity.class
+        SettingsEntity.class,
+        DownloadEntity.class,
+        ActivityLogEntity.class,
+        WebsiteConfigEntity.class,
+        CustomAlbumEntity.class,
+        AlbumMediaEntity.class
     },
-    version = 2,
+    version = 5,
     exportSchema = false
 )
 public abstract class AppDatabase extends RoomDatabase {
@@ -45,6 +50,10 @@ public abstract class AppDatabase extends RoomDatabase {
     public abstract FavoriteDao favoriteDao();
     public abstract PlaybackHistoryDao playbackHistoryDao();
     public abstract SettingsDao settingsDao();
+    public abstract DownloadDao downloadDao();
+    public abstract ActivityLogDao activityLogDao();
+    public abstract WebsiteConfigDao websiteConfigDao();
+    public abstract CustomAlbumDao customAlbumDao();
 
     public static AppDatabase getInstance(final Context context) {
         if (INSTANCE == null) {
@@ -68,40 +77,21 @@ public abstract class AppDatabase extends RoomDatabase {
         @Override
         public void onCreate(@NonNull SupportSQLiteDatabase db) {
             super.onCreate(db);
-            databaseWriteExecutor.execute(() -> {
-                if (INSTANCE != null) {
-                    UserDao userDao = INSTANCE.userDao();
-                    if (userDao.getOwner() == null) {
-                        long now = System.currentTimeMillis();
-                        UserEntity owner = new UserEntity(
-                                "Owner",
-                                "OWNER",
-                                "ACTIVE",
-                                null, // Set during onboarding/settings
-                                null,
-                                now,
-                                now
-                        );
-                        userDao.insert(owner);
-                    }
+            seedDatabase(db);
+        }
 
-                    SettingsDao settingsDao = INSTANCE.settingsDao();
-                    if (settingsDao.getSettingsSync() == null) {
-                        long now = System.currentTimeMillis();
-                        SettingsEntity defaults = new SettingsEntity(
-                                "PocketMedia Cloud",
-                                "Welcome to PocketMedia Personal Cloud",
-                                "#6366f1",
-                                "date-desc",
-                                "grid",
-                                false,
-                                100L * 1024 * 1024,
-                                now
-                        );
-                        settingsDao.insertOrUpdate(defaults);
-                    }
-                }
-            });
+        @Override
+        public void onOpen(@NonNull SupportSQLiteDatabase db) {
+            super.onOpen(db);
+            seedDatabase(db);
+        }
+
+        private void seedDatabase(@NonNull SupportSQLiteDatabase db) {
+            long now = System.currentTimeMillis();
+            db.execSQL("INSERT OR IGNORE INTO users (id, displayName, role, status, passwordHash, salt, createdAt, updatedAt) " +
+                    "VALUES (1, 'Owner', 'OWNER', 'ACTIVE', NULL, NULL, " + now + ", " + now + ");");
+            db.execSQL("INSERT OR IGNORE INTO app_settings (id, websiteTitle, welcomeMessage, accentColor, defaultSort, galleryLayout, enableUploads, maxUploadSizeBytes, updatedAt) " +
+                    "VALUES (1, 'PocketMedia Cloud', 'Welcome to PocketMedia Personal Cloud', '#6366f1', 'date-desc', 'grid', 0, 104857600, " + now + ");");
         }
     };
 }

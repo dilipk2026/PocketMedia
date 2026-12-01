@@ -15,14 +15,16 @@ import java.util.List;
 public class UsersViewModel extends AndroidViewModel {
 
     private final AppDatabase database;
+    private final LiveData<List<UserEntity>> allUsers;
 
     public UsersViewModel(@NonNull Application application) {
         super(application);
         database = AppDatabase.getInstance(application);
+        allUsers = database.userDao().getAllUsersLiveData();
     }
 
     public LiveData<List<UserEntity>> getAllUsers() {
-        return database.userDao().getAllUsersLiveData();
+        return allUsers;
     }
 
     public void blockUser(long userId) {

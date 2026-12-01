@@ -33,9 +33,10 @@ public class DeviceEntity {
 
     public long pairedAt;
     public long lastActive;
+    public boolean isBlocked;
 
     public DeviceEntity(long userId, @NonNull String deviceLabel, @NonNull String deviceFingerprint,
-                        String deviceType, String lastIp, long pairedAt, long lastActive) {
+                        String deviceType, String lastIp, long pairedAt, long lastActive, boolean isBlocked) {
         this.userId = userId;
         this.deviceLabel = deviceLabel;
         this.deviceFingerprint = deviceFingerprint;
@@ -43,5 +44,6 @@ public class DeviceEntity {
         this.lastIp = lastIp;
         this.pairedAt = pairedAt;
         this.lastActive = lastActive;
+        this.isBlocked = isBlocked;
     }
 }

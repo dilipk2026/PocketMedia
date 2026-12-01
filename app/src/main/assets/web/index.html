@@ -17,6 +17,7 @@
             <button class="nav-btn" data-tab="videos-tab">🎬 Videos</button>
             <button class="nav-btn" data-tab="favorites-tab">⭐ Favorites</button>
             <button class="nav-btn" data-tab="history-tab">⏱️ History</button>
+            <button class="nav-btn" data-tab="duplicates-tab">👥 Duplicates</button>
             <button class="nav-btn" data-tab="folders-tab">📁 Folders</button>
             <button class="nav-btn" data-tab="downloads-tab">⬇️ Downloads</button>
             <button class="nav-btn" data-tab="info-tab">ℹ️ System</button>
@@ -90,6 +91,20 @@
             </div>
         </section>
 
+        <!-- Duplicates Tab -->
+        <section id="duplicates-tab" class="tab-pane hidden">
+            <div class="panel-header">
+                <h2>Duplicate Media Groups</h2>
+                <p style="color:var(--text-secondary);font-size:13px;">Review potential duplicate files grouped by file size and properties.</p>
+            </div>
+            <div id="duplicates-list" style="margin-top: 16px;"></div>
+            <div id="duplicates-empty" class="empty-state hidden">
+                <div class="empty-icon">🎉</div>
+                <h3>No Duplicates Found</h3>
+                <p>No duplicate photos or videos detected in your library.</p>
+            </div>
+        </section>
+
         <!-- Folders Tab -->
         <section id="folders-tab" class="tab-pane hidden">
             <div id="folders-list" class="folders-container"></div>
@@ -117,6 +132,8 @@
         <section id="info-tab" class="tab-pane hidden">
             <div class="info-card">
                 <h2>PocketMedia Host Information</h2>
+                <div class="stat-row"><span>Developer:</span> <strong>Dilip</strong></div>
+                <div class="stat-row"><span>Application Version:</span> <strong>v2.0.0 (Build 1)</strong></div>
                 <div class="stat-row"><span>User Role:</span> <strong id="stat-role">-</strong></div>
                 <div class="stat-row"><span>Device Label:</span> <strong id="stat-device">-</strong></div>
                 <div class="stat-row"><span>Photos Indexed:</span> <strong id="stat-photos">-</strong></div>

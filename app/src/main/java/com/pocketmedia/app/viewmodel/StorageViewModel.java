@@ -17,14 +17,16 @@ import java.util.List;
 public class StorageViewModel extends AndroidViewModel {
 
     private final AppDatabase database;
+    private final LiveData<List<FolderEntity>> allFolders;
 
     public StorageViewModel(@NonNull Application application) {
         super(application);
         database = AppDatabase.getInstance(application);
+        allFolders = database.folderDao().getAllFoldersLiveData();
     }
 
     public LiveData<List<FolderEntity>> getAllFolders() {
-        return database.folderDao().getAllFoldersLiveData();
+        return allFolders;
     }
 
     public void addFolder(Uri treeUri, String sourceType, FolderManager.OnFolderOperationListener listener) {

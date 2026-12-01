@@ -93,6 +93,19 @@ public class DashboardFragment extends Fragment {
                 Toast.makeText(requireContext(), "URL copied to clipboard", Toast.LENGTH_SHORT).show();
             }
         });
+
+        binding.btnExitApp.setOnClickListener(v -> {
+            new androidx.appcompat.app.AlertDialog.Builder(requireContext())
+                    .setTitle("Exit PocketMedia")
+                    .setMessage("Are you sure you want to exit? This will stop the local server and close the app.")
+                    .setPositiveButton("Exit & Stop Server", (dialog, which) -> {
+                        com.pocketmedia.app.audit.ActivityLogManager.logEvent(requireContext(), "APP_EXITED", 0, "Host Phone", "127.0.0.1", "APP_LIFECYCLE", "SUCCESS", "Owner exited app and stopped server");
+                        viewModel.stopServer();
+                        requireActivity().finishAndRemoveTask();
+                    })
+                    .setNegativeButton("Cancel", null)
+                    .show();
+        });
     }
 
     @Override

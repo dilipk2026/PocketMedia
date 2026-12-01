@@ -201,6 +201,15 @@ document.addEventListener('DOMContentLoaded', async () => {
                 if (empty) empty.classList.add('hidden');
             }
             Gallery.renderGrid('history-grid', history, isSelectMode);
+        } else if (tabId === 'duplicates-tab') {
+            const groups = await Gallery.loadDuplicates();
+            const empty = document.getElementById('duplicates-empty');
+            if (groups.length === 0) {
+                if (empty) empty.classList.remove('hidden');
+            } else {
+                if (empty) empty.classList.add('hidden');
+            }
+            Gallery.renderDuplicates('duplicates-list', groups);
         } else if (tabId === 'folders-tab') {
             const folders = await Folders.loadFolders();
             const empty = document.getElementById('folders-empty');

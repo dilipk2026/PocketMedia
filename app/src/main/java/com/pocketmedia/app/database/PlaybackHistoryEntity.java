@@ -21,7 +21,7 @@ import androidx.room.PrimaryKey;
             onDelete = ForeignKey.CASCADE
         )
     },
-    indices = {@Index(value = {"userId", "mediaId"}, unique = true), @Index("lastWatchedAt")}
+    indices = {@Index(value = {"userId", "mediaId"}, unique = true), @Index("mediaId"), @Index("lastWatchedAt")}
 )
 public class PlaybackHistoryEntity {
     @PrimaryKey(autoGenerate = true)

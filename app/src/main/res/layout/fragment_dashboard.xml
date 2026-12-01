@@ -22,15 +22,25 @@
             <ImageView
                 android:layout_width="40dp"
                 android:layout_height="40dp"
+                android:contentDescription="PocketMedia Logo"
                 android:src="@drawable/ic_app_logo" />
 
             <TextView
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_weight="1"
                 android:layout_marginStart="12dp"
                 android:text="PocketMedia"
                 android:textSize="22sp"
                 android:textStyle="bold" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_exit_app"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Exit App"
+                android:textColor="#ef4444" />
         </LinearLayout>
 
         <!-- Server Status Card -->
@@ -124,6 +134,7 @@
                 <ImageView
                     android:layout_width="32dp"
                     android:layout_height="32dp"
+                    android:contentDescription="Security Icon"
                     android:src="@drawable/ic_security" />
                 <LinearLayout
                     android:layout_width="0dp"
@@ -170,6 +181,7 @@
                     <ImageView
                         android:layout_width="32dp"
                         android:layout_height="32dp"
+                        android:contentDescription="Photos Icon"
                         android:src="@drawable/ic_photo" />
                     <LinearLayout
                         android:layout_width="wrap_content"
@@ -197,6 +209,7 @@
                     <ImageView
                         android:layout_width="32dp"
                         android:layout_height="32dp"
+                        android:contentDescription="Videos Icon"
                         android:src="@drawable/ic_video" />
                     <LinearLayout
                         android:layout_width="wrap_content"
@@ -224,6 +237,7 @@
                     <ImageView
                         android:layout_width="32dp"
                         android:layout_height="32dp"
+                        android:contentDescription="Shared Folders Icon"
                         android:src="@drawable/ic_folder" />
                     <LinearLayout
                         android:layout_width="wrap_content"
@@ -251,13 +265,14 @@
                     <ImageView
                         android:layout_width="32dp"
                         android:layout_height="32dp"
+                        android:contentDescription="Connected Devices Icon"
                         android:src="@drawable/ic_device" />
                     <LinearLayout
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="12dp"
                         android:orientation="vertical">
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Paired Devices" android:textSize="12sp" android:textColor="?attr/colorSecondary" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Connected Devices" android:textSize="12sp" android:textColor="?attr/colorSecondary" />
                         <TextView android:id="@+id/tv_count_devices" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="0" android:textSize="22sp" android:textStyle="bold" />
                     </LinearLayout>
                 </LinearLayout>

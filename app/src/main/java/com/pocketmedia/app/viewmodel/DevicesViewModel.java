@@ -14,14 +14,16 @@ import java.util.List;
 public class DevicesViewModel extends AndroidViewModel {
 
     private final AppDatabase database;
+    private final LiveData<List<DeviceEntity>> allDevices;
 
     public DevicesViewModel(@NonNull Application application) {
         super(application);
         database = AppDatabase.getInstance(application);
+        allDevices = database.deviceDao().getAllDevicesLiveData();
     }
 
     public LiveData<List<DeviceEntity>> getAllDevices() {
-        return database.deviceDao().getAllDevicesLiveData();
+        return allDevices;
     }
 
     public void deleteDevice(long deviceId) {

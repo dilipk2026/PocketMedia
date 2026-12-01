@@ -39,4 +39,16 @@ public class MediaMetadataManager {
             } catch (Exception ignored) {}
         }
     }
+
+    public static MediaDetails extractImageMetadata(Context context, Uri uri) {
+        try (java.io.InputStream is = context.getContentResolver().openInputStream(uri)) {
+            if (is != null) {
+                android.graphics.BitmapFactory.Options options = new android.graphics.BitmapFactory.Options();
+                options.inJustDecodeBounds = true;
+                android.graphics.BitmapFactory.decodeStream(is, null, options);
+                return new MediaDetails(0, options.outWidth > 0 ? options.outWidth : 0, options.outHeight > 0 ? options.outHeight : 0);
+            }
+        } catch (Exception ignored) {}
+        return new MediaDetails(0, 0, 0);
+    }
 }

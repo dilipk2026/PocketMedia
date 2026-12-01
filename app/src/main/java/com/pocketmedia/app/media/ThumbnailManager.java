@@ -54,35 +54,56 @@ public class ThumbnailManager {
                 try {
                     retriever.setDataSource(context, uri);
                     Bitmap frame = retriever.getFrameAtTime(1000000, MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
+                    if (frame == null) {
+                        frame = retriever.getFrameAtTime(0, MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
+                    }
                     if (frame != null) {
                         return Bitmap.createScaledBitmap(frame, 320, 240, true);
                     }
+                } catch (Exception ignored) {
                 } finally {
                     try {
                         retriever.release();
                     } catch (Exception ignored) {}
                 }
             } else {
-                InputStream is = context.getContentResolver().openInputStream(uri);
-                if (is != null) {
-                    BitmapFactory.Options options = new BitmapFactory.Options();
-                    options.inJustDecodeBounds = true;
-                    BitmapFactory.decodeStream(is, null, options);
-                    is.close();
+                try (InputStream is = context.getContentResolver().openInputStream(uri)) {
+                    if (is != null) {
+                        BitmapFactory.Options options = new BitmapFactory.Options();
+                        options.inJustDecodeBounds = true;
+                        BitmapFactory.decodeStream(is, null, options);
 
-                    options.inSampleSize = calculateInSampleSize(options, 320, 320);
-                    options.inJustDecodeBounds = false;
+                        options.inSampleSize = calculateInSampleSize(options, 320, 320);
+                        options.inJustDecodeBounds = false;
 
-                    is = context.getContentResolver().openInputStream(uri);
-                    Bitmap sampled = BitmapFactory.decodeStream(is, null, options);
-                    if (is != null) is.close();
-                    return sampled;
-                }
+                        try (InputStream is2 = context.getContentResolver().openInputStream(uri)) {
+                            Bitmap sampled = BitmapFactory.decodeStream(is2, null, options);
+                            if (sampled != null) return sampled;
+                        }
+                    }
+                } catch (Exception ignored) {}
             }
+        } catch (Exception ignored) {}
+
+        return createFallbackThumbnail(mediaType);
+    }
+
+    private static Bitmap createFallbackThumbnail(String mediaType) {
+        try {
+            Bitmap fallback = Bitmap.createBitmap(320, 240, Bitmap.Config.ARGB_8888);
+            android.graphics.Canvas canvas = new android.graphics.Canvas(fallback);
+            android.graphics.Paint paint = new android.graphics.Paint();
+            paint.setColor("VIDEO".equalsIgnoreCase(mediaType) ? 0xFF1E293B : 0xFF0F172A);
+            canvas.drawRect(0, 0, 320, 240, paint);
+
+            paint.setColor(0xFF6366F1);
+            paint.setTextSize(48f);
+            paint.setTextAlign(android.graphics.Paint.Align.CENTER);
+            canvas.drawText("VIDEO".equalsIgnoreCase(mediaType) ? "🎬" : "📷", 160, 130, paint);
+            return fallback;
         } catch (Exception e) {
-            e.printStackTrace();
+            return null;
         }
-        return null;
     }
 
     private static int calculateInSampleSize(BitmapFactory.Options options, int reqWidth, int reqHeight) {

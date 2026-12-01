@@ -17,10 +17,22 @@ public class DashboardViewModel extends AndroidViewModel {
     private final AppDatabase database;
     private final MutableLiveData<Boolean> hasOwnerPassword = new MutableLiveData<>(false);
 
+    private final LiveData<Integer> photoCount;
+    private final LiveData<Integer> videoCount;
+    private final LiveData<Integer> folderCount;
+    private final LiveData<Integer> deviceCount;
+    private final LiveData<Integer> blockedUserCount;
+
     public DashboardViewModel(@NonNull Application application) {
         super(application);
         serverManager = ServerManager.getInstance(application);
         database = AppDatabase.getInstance(application);
+
+        photoCount = database.mediaDao().getImageCountLiveData();
+        videoCount = database.mediaDao().getVideoCountLiveData();
+        folderCount = database.folderDao().getFolderCount();
+        deviceCount = database.deviceDao().getDeviceCount();
+        blockedUserCount = database.userDao().getBlockedUserCount();
     }
 
     public LiveData<Boolean> isServerRunning() { return serverManager.getIsRunning(); }
@@ -28,11 +40,11 @@ public class DashboardViewModel extends AndroidViewModel {
     public LiveData<String> getServerIp() { return serverManager.getServerIp(); }
     public LiveData<Integer> getServerPort() { return serverManager.getServerPort(); }
 
-    public LiveData<Integer> getPhotoCount() { return database.mediaDao().getImageCountLiveData(); }
-    public LiveData<Integer> getVideoCount() { return database.mediaDao().getVideoCountLiveData(); }
-    public LiveData<Integer> getFolderCount() { return database.folderDao().getFolderCount(); }
-    public LiveData<Integer> getDeviceCount() { return database.deviceDao().getDeviceCount(); }
-    public LiveData<Integer> getBlockedUserCount() { return database.userDao().getBlockedUserCount(); }
+    public LiveData<Integer> getPhotoCount() { return photoCount; }
+    public LiveData<Integer> getVideoCount() { return videoCount; }
+    public LiveData<Integer> getFolderCount() { return folderCount; }
+    public LiveData<Integer> getDeviceCount() { return deviceCount; }
+    public LiveData<Integer> getBlockedUserCount() { return blockedUserCount; }
 
     public LiveData<Boolean> getHasOwnerPassword() { return hasOwnerPassword; }
 

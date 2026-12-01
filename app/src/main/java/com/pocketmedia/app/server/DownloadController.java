@@ -130,7 +130,7 @@ public class DownloadController {
                 Uri uri = Uri.parse(media.documentUri);
                 InputStream is = context.getContentResolver().openInputStream(uri);
                 if (is != null) {
-                    String entryName = media.displayName.replaceAll("[^a-zA-Z0-9._-]", "_");
+                    String entryName = com.pocketmedia.app.media.ZipEngine.sanitizeEntryName(media.displayName);
                     zos.putNextEntry(new ZipEntry(entryName));
                     int len;
                     while ((len = is.read(buffer)) > 0) {

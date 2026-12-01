@@ -12,6 +12,7 @@ import com.pocketmedia.app.access.PermissionManager;
 import com.pocketmedia.app.access.RoleManager;
 import com.pocketmedia.app.analytics.BandwidthMonitor;
 import com.pocketmedia.app.audit.AuditLogger;
+import com.pocketmedia.app.database.AccessLogEntity;
 import com.pocketmedia.app.database.AppDatabase;
 import com.pocketmedia.app.database.DeviceEntity;
 import com.pocketmedia.app.database.FavoriteEntity;
@@ -20,6 +21,7 @@ import com.pocketmedia.app.database.MediaEntity;
 import com.pocketmedia.app.database.PlaybackHistoryEntity;
 import com.pocketmedia.app.database.SettingsEntity;
 import com.pocketmedia.app.database.UserEntity;
+import com.pocketmedia.app.media.MediaRepository;
 import com.pocketmedia.app.media.ThumbnailManager;
 import com.pocketmedia.app.security.AuthManager;
 import com.pocketmedia.app.security.SessionManager;
@@ -86,6 +88,16 @@ public class ApiController {
                 return handleToggleFavorite(context, session, sessionInfo);
             case "/api/favorites":
                 return handleGetFavorites(context, sessionInfo);
+            case "/api/albums":
+                return handleGetAlbums(context, sessionInfo);
+            case "/api/admin/albums/create":
+                return handleCreateAlbum(context, session, sessionInfo);
+            case "/api/admin/website/versions":
+                return handleGetWebsiteVersions(context, sessionInfo);
+            case "/api/admin/website/rollback":
+                return handleRollbackWebsiteConfig(context, session, sessionInfo);
+            case "/api/duplicates":
+                return handleGetDuplicates(context, sessionInfo);
             case "/api/history/update":
                 return handleUpdateHistory(context, session, sessionInfo);
             case "/api/history/recent":
@@ -96,10 +108,27 @@ public class ApiController {
                 return handleUpdateSettings(context, session, sessionInfo);
             case "/api/admin/devices":
                 return handleGetAdminDevices(context, sessionInfo);
+            case "/api/admin/devices/block":
+                return handleBlockDevice(context, session, sessionInfo);
+            case "/api/admin/devices/unblock":
+                return handleUnblockDevice(context, session, sessionInfo);
             case "/api/admin/sessions/revoke":
                 return handleRevokeSession(context, session, sessionInfo);
+            case "/api/admin/audit-logs":
+                return handleGetAuditLogs(context, sessionInfo);
+            case "/api/admin/audit-logs/clear":
+                return handleClearAuditLogs(context, sessionInfo);
+            case "/api/admin/activity-logs":
+                return handleGetActivityLogs(context, sessionInfo);
+            case "/api/admin/activity-logs/clear":
+                return handleClearActivityLogs(context, sessionInfo);
             case "/api/admin/backup":
-                return handleBackupConfig(context, sessionInfo);
+            case "/api/admin/backup/create":
+                return handleCreateBackup(context, sessionInfo);
+            case "/api/admin/diagnostics":
+                return handleGetDiagnostics(context, sessionInfo);
+            case "/api/admin/repair-index":
+                return handleRepairIndex(context, sessionInfo);
             case "/api/auth/logout":
             case "/api/logout":
                 return handleLogout(context, sessionInfo);
@@ -129,19 +158,30 @@ public class ApiController {
 
     private static Response handleGetSettings(Context context) {
         AppDatabase db = AppDatabase.getInstance(context);
+        com.pocketmedia.app.database.WebsiteConfigEntity pubConfig = db.websiteConfigDao().getPublishedConfigSync();
         SettingsEntity settings = db.settingsDao().getSettingsSync();
-        if (settings == null) {
-            settings = new SettingsEntity("PocketMedia Cloud", "Welcome to PocketMedia Personal Cloud", "#6366f1", "date-desc", "grid", false, 100L * 1024 * 1024, System.currentTimeMillis());
-        }
 
         JsonObject data = new JsonObject();
-        data.addProperty("websiteTitle", settings.websiteTitle);
-        data.addProperty("welcomeMessage", settings.welcomeMessage);
-        data.addProperty("accentColor", settings.accentColor);
-        data.addProperty("defaultSort", settings.defaultSort);
-        data.addProperty("galleryLayout", settings.galleryLayout);
-        data.addProperty("enableUploads", settings.enableUploads);
-        data.addProperty("maxUploadSizeBytes", settings.maxUploadSizeBytes);
+        if (pubConfig != null) {
+            data.addProperty("websiteTitle", pubConfig.websiteTitle);
+            data.addProperty("welcomeMessage", pubConfig.welcomeMessage != null ? pubConfig.welcomeMessage : "Welcome to PocketMedia Personal Cloud");
+            data.addProperty("announcementBanner", pubConfig.announcementBanner != null ? pubConfig.announcementBanner : "");
+            data.addProperty("accentColor", pubConfig.accentColor != null ? pubConfig.accentColor : "#6366f1");
+            data.addProperty("themePreset", pubConfig.themePreset != null ? pubConfig.themePreset : "Modern Dark");
+            data.addProperty("galleryLayout", pubConfig.galleryLayout != null ? pubConfig.galleryLayout : "grid");
+            data.addProperty("footerText", pubConfig.footerText != null ? pubConfig.footerText : "Powered by PocketMedia Cloud V2");
+        } else if (settings != null) {
+            data.addProperty("websiteTitle", settings.websiteTitle);
+            data.addProperty("welcomeMessage", settings.welcomeMessage);
+            data.addProperty("accentColor", settings.accentColor);
+            data.addProperty("defaultSort", settings.defaultSort);
+            data.addProperty("galleryLayout", settings.galleryLayout);
+        } else {
+            data.addProperty("websiteTitle", "PocketMedia Cloud");
+            data.addProperty("welcomeMessage", "Welcome to PocketMedia Personal Cloud");
+            data.addProperty("accentColor", "#6366f1");
+            data.addProperty("galleryLayout", "grid");
+        }
 
         JsonObject res = createResponseJson(true, "Settings retrieved", data);
         return NanoHTTPD.newFixedLengthResponse(Status.OK, "application/json", gson.toJson(res));
@@ -400,6 +440,32 @@ public class ApiController {
         return NanoHTTPD.newFixedLengthResponse(Status.OK, "application/json", gson.toJson(createResponseJson(true, "Favorites retrieved", data)));
     }
 
+    private static Response handleGetDuplicates(Context context, SessionManager.SessionInfo sessionInfo) {
+        List<MediaRepository.DuplicateGroup> groups = MediaRepository.getDuplicateGroups(context);
+        List<JsonObject> groupJsons = new ArrayList<>();
+        AppDatabase db = AppDatabase.getInstance(context);
+
+        for (MediaRepository.DuplicateGroup g : groups) {
+            JsonObject gJson = new JsonObject();
+            gJson.addProperty("key", g.key);
+            gJson.addProperty("size", g.size);
+            List<JsonObject> items = new ArrayList<>();
+            for (MediaEntity m : g.items) {
+                if (AccessControlManager.canAccessMedia(context, sessionInfo.user, m)) {
+                    items.add(createMediaJsonObject(context, sessionInfo.user.id, db, m));
+                }
+            }
+            if (items.size() > 1) {
+                gJson.add("items", gson.toJsonTree(items));
+                groupJsons.add(gJson);
+            }
+        }
+
+        JsonObject data = new JsonObject();
+        data.add("groups", gson.toJsonTree(groupJsons));
+        return NanoHTTPD.newFixedLengthResponse(Status.OK, "application/json", gson.toJson(createResponseJson(true, "Duplicates retrieved", data)));
+    }
+
     private static Response handleUpdateHistory(Context context, IHTTPSession session, SessionManager.SessionInfo sessionInfo) {
         Map<String, String> params = session.getParms();
         String idStr = params.get("mediaId");
@@ -537,28 +603,232 @@ public class ApiController {
         return NanoHTTPD.newFixedLengthResponse(Status.OK, "application/json", gson.toJson(createResponseJson(true, "Sessions revoked", null)));
     }
 
-    private static Response handleBackupConfig(Context context, SessionManager.SessionInfo sessionInfo) {
+    private static Response handleBlockDevice(Context context, IHTTPSession session, SessionManager.SessionInfo sessionInfo) {
         if (!RoleManager.ROLE_OWNER.equalsIgnoreCase(sessionInfo.user.role)) {
-            return NanoHTTPD.newFixedLengthResponse(Status.FORBIDDEN, "application/json", gson.toJson(createResponseJson(false, "Forbidden", null)));
+            return NanoHTTPD.newFixedLengthResponse(Status.FORBIDDEN, "application/json", gson.toJson(createResponseJson(false, "Owner permission required", null)));
+        }
+
+        Map<String, String> params = session.getParms();
+        String deviceIdStr = params.get("deviceId");
+        if (deviceIdStr != null) {
+            long deviceId = Long.parseLong(deviceIdStr);
+            AppDatabase db = AppDatabase.getInstance(context);
+            DeviceEntity device = db.deviceDao().getById(deviceId);
+            if (device != null) {
+                AuthManager.blockUser(context, device.userId);
+                SessionManager.revokeAllForDevice(context, deviceId);
+                AuditLogger.log(context, sessionInfo.user.id, deviceId, session.getRemoteIpAddress(), "DEVICE_BLOCKED", "Blocked device: " + device.deviceLabel, "SUCCESS");
+            }
+        }
+        return NanoHTTPD.newFixedLengthResponse(Status.OK, "application/json", gson.toJson(createResponseJson(true, "Device blocked", null)));
+    }
+
+    private static Response handleUnblockDevice(Context context, IHTTPSession session, SessionManager.SessionInfo sessionInfo) {
+        if (!RoleManager.ROLE_OWNER.equalsIgnoreCase(sessionInfo.user.role)) {
+            return NanoHTTPD.newFixedLengthResponse(Status.FORBIDDEN, "application/json", gson.toJson(createResponseJson(false, "Owner permission required", null)));
+        }
+
+        Map<String, String> params = session.getParms();
+        String deviceIdStr = params.get("deviceId");
+        if (deviceIdStr != null) {
+            long deviceId = Long.parseLong(deviceIdStr);
+            AppDatabase db = AppDatabase.getInstance(context);
+            DeviceEntity device = db.deviceDao().getById(deviceId);
+            if (device != null) {
+                AuthManager.unblockUser(context, device.userId);
+                AuditLogger.log(context, sessionInfo.user.id, deviceId, session.getRemoteIpAddress(), "DEVICE_UNBLOCKED", "Unblocked device: " + device.deviceLabel, "SUCCESS");
+            }
+        }
+        return NanoHTTPD.newFixedLengthResponse(Status.OK, "application/json", gson.toJson(createResponseJson(true, "Device unblocked", null)));
+    }
+
+    private static Response handleGetAuditLogs(Context context, SessionManager.SessionInfo sessionInfo) {
+        if (!RoleManager.ROLE_OWNER.equalsIgnoreCase(sessionInfo.user.role)) {
+            return NanoHTTPD.newFixedLengthResponse(Status.FORBIDDEN, "application/json", gson.toJson(createResponseJson(false, "Owner permission required", null)));
         }
 
         AppDatabase db = AppDatabase.getInstance(context);
-        JsonObject backup = new JsonObject();
-        backup.addProperty("version", "2.0");
-        backup.addProperty("timestamp", System.currentTimeMillis());
+        List<AccessLogEntity> logs = db.accessLogDao().getRecentLogsSync(100);
+        List<JsonObject> logJsons = new ArrayList<>();
 
-        SettingsEntity settings = db.settingsDao().getSettingsSync();
-        if (settings != null) {
-            JsonObject s = new JsonObject();
-            s.addProperty("websiteTitle", settings.websiteTitle);
-            s.addProperty("welcomeMessage", settings.welcomeMessage);
-            s.addProperty("accentColor", settings.accentColor);
-            backup.add("settings", s);
+        for (AccessLogEntity log : logs) {
+            JsonObject json = new JsonObject();
+            json.addProperty("id", log.id);
+            json.addProperty("action", log.action);
+            json.addProperty("details", log.details);
+            json.addProperty("result", log.result);
+            json.addProperty("clientIp", log.clientIp);
+            json.addProperty("timestamp", log.timestamp);
+            logJsons.add(json);
         }
 
         JsonObject data = new JsonObject();
-        data.add("backup", backup);
-        return NanoHTTPD.newFixedLengthResponse(Status.OK, "application/json", gson.toJson(createResponseJson(true, "Backup generated", data)));
+        data.add("logs", gson.toJsonTree(logJsons));
+        return NanoHTTPD.newFixedLengthResponse(Status.OK, "application/json", gson.toJson(createResponseJson(true, "Audit logs retrieved", data)));
+    }
+
+    private static Response handleClearAuditLogs(Context context, SessionManager.SessionInfo sessionInfo) {
+        if (!RoleManager.ROLE_OWNER.equalsIgnoreCase(sessionInfo.user.role)) {
+            return NanoHTTPD.newFixedLengthResponse(Status.FORBIDDEN, "application/json", gson.toJson(createResponseJson(false, "Owner permission required", null)));
+        }
+
+        AppDatabase db = AppDatabase.getInstance(context);
+        db.accessLogDao().clearAllLogs();
+        AuditLogger.log(context, sessionInfo.user.id, sessionInfo.device.id, "127.0.0.1", "AUDIT_LOGS_CLEARED", "Cleared security audit log history", "SUCCESS");
+        return NanoHTTPD.newFixedLengthResponse(Status.OK, "application/json", gson.toJson(createResponseJson(true, "Audit logs cleared", null)));
+    }
+
+    private static Response handleGetActivityLogs(Context context, SessionManager.SessionInfo sessionInfo) {
+        if (!RoleManager.ROLE_OWNER.equalsIgnoreCase(sessionInfo.user.role)) {
+            return NanoHTTPD.newFixedLengthResponse(Status.FORBIDDEN, "application/json", gson.toJson(createResponseJson(false, "Owner permission required", null)));
+        }
+
+        AppDatabase db = AppDatabase.getInstance(context);
+        List<com.pocketmedia.app.database.ActivityLogEntity> logs = db.activityLogDao().getRecentLogsSync(100);
+        List<JsonObject> logJsons = new ArrayList<>();
+
+        for (com.pocketmedia.app.database.ActivityLogEntity log : logs) {
+            JsonObject json = new JsonObject();
+            json.addProperty("id", log.id);
+            json.addProperty("eventType", log.eventType);
+            json.addProperty("description", log.description);
+            json.addProperty("result", log.result);
+            json.addProperty("clientIp", log.clientIp);
+            json.addProperty("deviceLabel", log.deviceLabel);
+            json.addProperty("resourceCategory", log.resourceCategory);
+            json.addProperty("timestamp", log.timestamp);
+            logJsons.add(json);
+        }
+
+        JsonObject data = new JsonObject();
+        data.add("logs", gson.toJsonTree(logJsons));
+        return NanoHTTPD.newFixedLengthResponse(Status.OK, "application/json", gson.toJson(createResponseJson(true, "Activity logs retrieved", data)));
+    }
+
+    private static Response handleClearActivityLogs(Context context, SessionManager.SessionInfo sessionInfo) {
+        if (!RoleManager.ROLE_OWNER.equalsIgnoreCase(sessionInfo.user.role)) {
+            return NanoHTTPD.newFixedLengthResponse(Status.FORBIDDEN, "application/json", gson.toJson(createResponseJson(false, "Owner permission required", null)));
+        }
+
+        AppDatabase db = AppDatabase.getInstance(context);
+        db.activityLogDao().clearAllLogs();
+        return NanoHTTPD.newFixedLengthResponse(Status.OK, "application/json", gson.toJson(createResponseJson(true, "Activity logs cleared", null)));
+    }
+
+    private static Response handleCreateBackup(Context context, SessionManager.SessionInfo sessionInfo) {
+        if (!RoleManager.ROLE_OWNER.equalsIgnoreCase(sessionInfo.user.role)) {
+            return NanoHTTPD.newFixedLengthResponse(Status.FORBIDDEN, "application/json", gson.toJson(createResponseJson(false, "Owner permission required", null)));
+        }
+
+        try {
+            String backupJsonStr = com.pocketmedia.app.media.BackupManager.createBackupPackageJson(context);
+            JsonObject backupData = gson.fromJson(backupJsonStr, JsonObject.class);
+            return NanoHTTPD.newFixedLengthResponse(Status.OK, "application/json", gson.toJson(createResponseJson(true, "Backup generated successfully", backupData)));
+        } catch (Exception e) {
+            return NanoHTTPD.newFixedLengthResponse(Status.INTERNAL_ERROR, "application/json", gson.toJson(createResponseJson(false, "Backup failed: " + e.getMessage(), null)));
+        }
+    }
+
+    private static Response handleGetDiagnostics(Context context, SessionManager.SessionInfo sessionInfo) {
+        if (!RoleManager.ROLE_OWNER.equalsIgnoreCase(sessionInfo.user.role)) {
+            return NanoHTTPD.newFixedLengthResponse(Status.FORBIDDEN, "application/json", gson.toJson(createResponseJson(false, "Owner permission required", null)));
+        }
+
+        JsonObject health = com.pocketmedia.app.media.DiagnosticsManager.getSystemHealthReport(context);
+        return NanoHTTPD.newFixedLengthResponse(Status.OK, "application/json", gson.toJson(createResponseJson(true, "Diagnostics retrieved", health)));
+    }
+
+    private static Response handleRepairIndex(Context context, SessionManager.SessionInfo sessionInfo) {
+        if (!RoleManager.ROLE_OWNER.equalsIgnoreCase(sessionInfo.user.role)) {
+            return NanoHTTPD.newFixedLengthResponse(Status.FORBIDDEN, "application/json", gson.toJson(createResponseJson(false, "Owner permission required", null)));
+        }
+
+        com.pocketmedia.app.media.RecoveryManager.repairMediaIndex(context, null);
+        return NanoHTTPD.newFixedLengthResponse(Status.OK, "application/json", gson.toJson(createResponseJson(true, "Media index repair initiated", null)));
+    }
+
+    private static Response handleGetAlbums(Context context, SessionManager.SessionInfo sessionInfo) {
+        AppDatabase db = AppDatabase.getInstance(context);
+        List<com.pocketmedia.app.database.CustomAlbumEntity> albums = db.customAlbumDao().getAllAlbumsSync();
+        List<JsonObject> albumJsons = new ArrayList<>();
+
+        for (com.pocketmedia.app.database.CustomAlbumEntity album : albums) {
+            JsonObject json = new JsonObject();
+            json.addProperty("id", album.id);
+            json.addProperty("name", album.name);
+            json.addProperty("description", album.description);
+            json.addProperty("createdAt", album.createdAt);
+            albumJsons.add(json);
+        }
+
+        JsonObject data = new JsonObject();
+        data.add("albums", gson.toJsonTree(albumJsons));
+        return NanoHTTPD.newFixedLengthResponse(Status.OK, "application/json", gson.toJson(createResponseJson(true, "Albums retrieved", data)));
+    }
+
+    private static Response handleCreateAlbum(Context context, IHTTPSession session, SessionManager.SessionInfo sessionInfo) {
+        if (!RoleManager.ROLE_OWNER.equalsIgnoreCase(sessionInfo.user.role)) {
+            return NanoHTTPD.newFixedLengthResponse(Status.FORBIDDEN, "application/json", gson.toJson(createResponseJson(false, "Owner permission required", null)));
+        }
+
+        Map<String, String> params = session.getParms();
+        String name = params.get("name");
+        String desc = params.get("description");
+        if (name == null || name.trim().isEmpty()) {
+            return NanoHTTPD.newFixedLengthResponse(Status.BAD_REQUEST, "application/json", gson.toJson(createResponseJson(false, "Missing album name", null)));
+        }
+
+        AppDatabase db = AppDatabase.getInstance(context);
+        long now = System.currentTimeMillis();
+        com.pocketmedia.app.database.CustomAlbumEntity album = new com.pocketmedia.app.database.CustomAlbumEntity(name.trim(), desc != null ? desc.trim() : "", 0, now, now);
+        long albumId = db.customAlbumDao().insertAlbum(album);
+
+        JsonObject data = new JsonObject();
+        data.addProperty("albumId", albumId);
+        return NanoHTTPD.newFixedLengthResponse(Status.OK, "application/json", gson.toJson(createResponseJson(true, "Album created", data)));
+    }
+
+    private static Response handleGetWebsiteVersions(Context context, SessionManager.SessionInfo sessionInfo) {
+        if (!RoleManager.ROLE_OWNER.equalsIgnoreCase(sessionInfo.user.role)) {
+            return NanoHTTPD.newFixedLengthResponse(Status.FORBIDDEN, "application/json", gson.toJson(createResponseJson(false, "Owner permission required", null)));
+        }
+
+        AppDatabase db = AppDatabase.getInstance(context);
+        List<com.pocketmedia.app.database.WebsiteConfigEntity> versions = db.websiteConfigDao().getAllVersionsSync(10);
+        List<JsonObject> versionJsons = new ArrayList<>();
+
+        for (com.pocketmedia.app.database.WebsiteConfigEntity v : versions) {
+            JsonObject json = new JsonObject();
+            json.addProperty("id", v.id);
+            json.addProperty("version", v.version);
+            json.addProperty("title", v.websiteTitle);
+            json.addProperty("theme", v.themePreset);
+            json.addProperty("isPublished", v.isPublished);
+            json.addProperty("updatedAt", v.updatedAt);
+            versionJsons.add(json);
+        }
+
+        JsonObject data = new JsonObject();
+        data.add("versions", gson.toJsonTree(versionJsons));
+        return NanoHTTPD.newFixedLengthResponse(Status.OK, "application/json", gson.toJson(createResponseJson(true, "Versions retrieved", data)));
+    }
+
+    private static Response handleRollbackWebsiteConfig(Context context, IHTTPSession session, SessionManager.SessionInfo sessionInfo) {
+        if (!RoleManager.ROLE_OWNER.equalsIgnoreCase(sessionInfo.user.role)) {
+            return NanoHTTPD.newFixedLengthResponse(Status.FORBIDDEN, "application/json", gson.toJson(createResponseJson(false, "Owner permission required", null)));
+        }
+
+        AppDatabase db = AppDatabase.getInstance(context);
+        List<com.pocketmedia.app.database.WebsiteConfigEntity> versions = db.websiteConfigDao().getAllVersionsSync(5);
+        if (versions != null && versions.size() > 1) {
+            com.pocketmedia.app.database.WebsiteConfigEntity previous = versions.get(1);
+            previous.isPublished = true;
+            previous.updatedAt = System.currentTimeMillis();
+            db.websiteConfigDao().insertOrUpdate(previous);
+            return NanoHTTPD.newFixedLengthResponse(Status.OK, "application/json", gson.toJson(createResponseJson(true, "Website rolled back to version " + previous.version, null)));
+        }
+
+        return NanoHTTPD.newFixedLengthResponse(Status.BAD_REQUEST, "application/json", gson.toJson(createResponseJson(false, "No previous version available", null)));
     }
 
     private static Response handleGetStats(Context context, SessionManager.SessionInfo sessionInfo) {
