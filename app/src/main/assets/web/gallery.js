@@ -1,6 +1,8 @@
 const Gallery = {
     mediaItems: [],
     currentIndex: -1,
+    activeVideoElement: null,
+    historySaveTimeout: null,
 
     async loadMedia(type = '', query = '', folderId = '') {
         const token = Auth.getToken();
@@ -20,6 +22,38 @@ const Gallery = {
             return this.mediaItems;
         } catch (e) {
             console.error('Failed to load media', e);
+            return [];
+        }
+    },
+
+    async loadFavorites() {
+        const token = Auth.getToken();
+        try {
+            const res = await fetch('/api/favorites', {
+                headers: { 'Authorization': 'Bearer ' + token }
+            });
+            if (!res.ok) return [];
+            const data = await res.json();
+            const payload = data.data || data;
+            this.mediaItems = payload.items || [];
+            return this.mediaItems;
+        } catch (e) {
+            return [];
+        }
+    },
+
+    async loadHistory() {
+        const token = Auth.getToken();
+        try {
+            const res = await fetch('/api/history/recent', {
+                headers: { 'Authorization': 'Bearer ' + token }
+            });
+            if (!res.ok) return [];
+            const data = await res.json();
+            const payload = data.data || data;
+            this.mediaItems = payload.items || [];
+            return this.mediaItems;
+        } catch (e) {
             return [];
         }
     },
@@ -59,7 +93,7 @@ const Gallery = {
                 </div>
             `;
 
-            card.addEventListener('click', (e) => {
+            card.addEventListener('click', () => {
                 if (isSelectMode) {
                     Downloads.toggleSelection(item.id);
                     card.classList.toggle('selected', Downloads.selectedIds.has(item.id));
@@ -81,28 +115,87 @@ const Gallery = {
         const modalBody = document.getElementById('modal-body');
         const modalTitle = document.getElementById('modal-title');
         const downloadBtn = document.getElementById('modal-download-btn');
+        const favBtn = document.getElementById('modal-fav-btn');
+        const speedSelect = document.getElementById('modal-speed-select');
         const token = Auth.getToken();
 
         modalTitle.textContent = item.displayName;
         downloadBtn.href = `/api/download?id=${item.id}&token=${token}`;
         downloadBtn.setAttribute('download', item.displayName);
 
+        if (favBtn) {
+            favBtn.textContent = item.isFavorite ? '❤️' : '🤍';
+            favBtn.onclick = () => this.toggleFavorite(item);
+        }
+
         modalBody.innerHTML = '';
+        this.activeVideoElement = null;
 
         if (item.mediaType === 'VIDEO') {
+            if (speedSelect) speedSelect.classList.remove('hidden');
+
             const streamUrl = `/api/stream?id=${item.id}&token=${token}`;
-            modalBody.innerHTML = `
-                <video controls autoplay name="media">
-                    <source src="${streamUrl}" type="${item.mimeType || 'video/mp4'}">
-                    Your browser does not support video playback.
-                </video>
-            `;
+            const video = document.createElement('video');
+            video.controls = true;
+            video.autoplay = true;
+            video.src = streamUrl;
+
+            video.addEventListener('loadedmetadata', () => {
+                if (item.lastPositionMs && item.lastPositionMs > 1000) {
+                    video.currentTime = item.lastPositionMs / 1000;
+                }
+            });
+
+            video.addEventListener('timeupdate', () => {
+                clearTimeout(this.historySaveTimeout);
+                this.historySaveTimeout = setTimeout(() => {
+                    this.savePlaybackProgress(item.id, Math.floor(video.currentTime * 1000), Math.floor(video.duration * 1000));
+                }, 3000);
+            });
+
+            if (speedSelect) {
+                speedSelect.value = '1';
+                speedSelect.onchange = (e) => {
+                    video.playbackRate = parseFloat(e.target.value);
+                };
+            }
+
+            modalBody.appendChild(video);
+            this.activeVideoElement = video;
         } else {
+            if (speedSelect) speedSelect.classList.add('hidden');
             const streamUrl = `/api/stream?id=${item.id}&token=${token}`;
             modalBody.innerHTML = `<img src="${streamUrl}" alt="${item.displayName}">`;
         }
 
         modal.classList.remove('hidden');
+    },
+
+    async toggleFavorite(item) {
+        const token = Auth.getToken();
+        try {
+            const res = await fetch(`/api/favorites/toggle?mediaId=${item.id}`, {
+                method: 'POST',
+                headers: { 'Authorization': 'Bearer ' + token }
+            });
+            if (res.ok) {
+                const resJson = await res.json();
+                const payload = resJson.data || resJson;
+                item.isFavorite = payload.isFavorite;
+                const favBtn = document.getElementById('modal-fav-btn');
+                if (favBtn) favBtn.textContent = item.isFavorite ? '❤️' : '🤍';
+            }
+        } catch (e) {}
+    },
+
+    async savePlaybackProgress(mediaId, positionMs, durationMs) {
+        const token = Auth.getToken();
+        try {
+            await fetch(`/api/history/update?mediaId=${mediaId}&positionMs=${positionMs}&durationMs=${durationMs}`, {
+                method: 'POST',
+                headers: { 'Authorization': 'Bearer ' + token }
+            });
+        } catch (e) {}
     },
 
     navigatePreview(direction) {

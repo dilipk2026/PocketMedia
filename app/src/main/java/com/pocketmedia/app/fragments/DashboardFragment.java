@@ -16,7 +16,6 @@ import androidx.lifecycle.ViewModelProvider;
 
 import com.pocketmedia.app.R;
 import com.pocketmedia.app.databinding.FragmentDashboardBinding;
-import com.pocketmedia.app.security.AuthManager;
 import com.pocketmedia.app.viewmodel.DashboardViewModel;
 
 public class DashboardFragment extends Fragment {
@@ -56,6 +55,14 @@ public class DashboardFragment extends Fragment {
             }
         });
 
+        viewModel.getHasOwnerPassword().observe(getViewLifecycleOwner(), hasPassword -> {
+            if (Boolean.TRUE.equals(hasPassword)) {
+                binding.tvPasswordStatus.setText("Protected & Active");
+            } else {
+                binding.tvPasswordStatus.setText("Not Configured (Initial Setup Required)");
+            }
+        });
+
         viewModel.getPhotoCount().observe(getViewLifecycleOwner(), count ->
                 binding.tvCountPhotos.setText(String.valueOf(count != null ? count : 0)));
 
@@ -91,16 +98,8 @@ public class DashboardFragment extends Fragment {
     @Override
     public void onResume() {
         super.onResume();
-        checkPasswordStatus();
-    }
-
-    private void checkPasswordStatus() {
-        if (binding == null) return;
-        boolean hasPassword = AuthManager.hasOwnerPassword(requireContext());
-        if (hasPassword) {
-            binding.tvPasswordStatus.setText("Protected & Active");
-        } else {
-            binding.tvPasswordStatus.setText("Not Configured (Initial Setup Required)");
+        if (viewModel != null) {
+            viewModel.checkPasswordStatus();
         }
     }
 

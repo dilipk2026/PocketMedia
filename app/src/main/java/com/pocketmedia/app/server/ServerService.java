@@ -29,6 +29,7 @@ public class ServerService extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
+        NanoHttpdLoggerFilter.applyFilter();
         createNotificationChannel();
     }
 

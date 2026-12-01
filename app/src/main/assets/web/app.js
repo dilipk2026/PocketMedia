@@ -6,6 +6,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         return;
     }
 
+    // Apply Website Settings Customization
+    await applyWebsiteSettings();
+
     // Theme Toggle
     const themeBtn = document.getElementById('theme-toggle-btn');
     if (themeBtn) {
@@ -82,6 +85,19 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     }
 
+    // Clear History Button
+    const clearHistoryBtn = document.getElementById('clear-history-btn');
+    if (clearHistoryBtn) {
+        clearHistoryBtn.addEventListener('click', async () => {
+            const token = Auth.getToken();
+            await fetch('/api/history/clear', {
+                method: 'POST',
+                headers: { 'Authorization': 'Bearer ' + token }
+            });
+            loadTabContent('history-tab');
+        });
+    }
+
     // Modal Close & Navigation
     const modalClose = document.getElementById('modal-close');
     const modalPrev = document.getElementById('modal-prev');
@@ -127,6 +143,25 @@ document.addEventListener('DOMContentLoaded', async () => {
     await loadTabContent('photos-tab');
     await loadSystemStats();
 
+    async function applyWebsiteSettings() {
+        try {
+            const res = await fetch('/api/settings');
+            if (res.ok) {
+                const resJson = await res.json();
+                const settings = resJson.data || resJson;
+                if (settings.websiteTitle) {
+                    const pageTitle = document.getElementById('page-title');
+                    const headerTitle = document.getElementById('header-title');
+                    if (pageTitle) pageTitle.textContent = settings.websiteTitle;
+                    if (headerTitle) headerTitle.textContent = settings.websiteTitle;
+                }
+                if (settings.accentColor) {
+                    document.documentElement.style.setProperty('--accent-color', settings.accentColor);
+                }
+            }
+        } catch (e) {}
+    }
+
     async function loadTabContent(tabId) {
         const query = searchInput ? searchInput.value.trim() : '';
 
@@ -148,6 +183,24 @@ document.addEventListener('DOMContentLoaded', async () => {
                 if (empty) empty.classList.add('hidden');
             }
             Gallery.renderGrid('videos-grid', videos, isSelectMode);
+        } else if (tabId === 'favorites-tab') {
+            const favorites = await Gallery.loadFavorites();
+            const empty = document.getElementById('favorites-empty');
+            if (favorites.length === 0) {
+                if (empty) empty.classList.remove('hidden');
+            } else {
+                if (empty) empty.classList.add('hidden');
+            }
+            Gallery.renderGrid('favorites-grid', favorites, isSelectMode);
+        } else if (tabId === 'history-tab') {
+            const history = await Gallery.loadHistory();
+            const empty = document.getElementById('history-empty');
+            if (history.length === 0) {
+                if (empty) empty.classList.remove('hidden');
+            } else {
+                if (empty) empty.classList.add('hidden');
+            }
+            Gallery.renderGrid('history-grid', history, isSelectMode);
         } else if (tabId === 'folders-tab') {
             const folders = await Folders.loadFolders();
             const empty = document.getElementById('folders-empty');

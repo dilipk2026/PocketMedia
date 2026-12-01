@@ -103,11 +103,17 @@ public class StreamController {
                     return NanoHTTPD.newFixedLengthResponse(Status.NOT_FOUND, "text/plain", "Cannot open stream");
                 }
 
-                long skipped = is.skip(start);
-                while (skipped < start) {
-                    long s = is.skip(start - skipped);
-                    if (s <= 0) break;
-                    skipped += s;
+                long remaining = start;
+                byte[] skipBuf = new byte[8192];
+                while (remaining > 0) {
+                    long s = is.skip(remaining);
+                    if (s > 0) {
+                        remaining -= s;
+                    } else {
+                        int r = is.read(skipBuf, 0, (int) Math.min(skipBuf.length, remaining));
+                        if (r <= 0) break;
+                        remaining -= r;
+                    }
                 }
 
                 BandwidthMonitor.recordTransferredBytes(contentLength);
@@ -115,7 +121,6 @@ public class StreamController {
                 Response res = NanoHTTPD.newFixedLengthResponse(Status.PARTIAL_CONTENT, mimeType, is, contentLength);
                 res.addHeader("Content-Range", "bytes " + start + "-" + end + "/" + fileLength);
                 res.addHeader("Accept-Ranges", "bytes");
-                res.addHeader("Content-Length", String.valueOf(contentLength));
                 res.addHeader("Cache-Control", "no-cache");
                 return res;
             } else {
@@ -129,7 +134,6 @@ public class StreamController {
 
                 Response res = NanoHTTPD.newFixedLengthResponse(Status.OK, mimeType, is, fileLength);
                 res.addHeader("Accept-Ranges", "bytes");
-                res.addHeader("Content-Length", String.valueOf(fileLength));
                 return res;
             }
         } catch (Exception e) {

@@ -1,12 +1,12 @@
-# PocketMedia Architecture & Technical Specification
+# PocketMedia V2 Architecture & Technical Specification
 
 ## 1. System Overview
 
-PocketMedia is structured as a decoupled, multi-tier application executing entirely on the host Android device:
+PocketMedia V2 is structured as a decoupled, multi-tier application executing entirely on the host Android device:
 
 ```
 +-------------------------------------------------------------------+
-|                        PocketMedia Android App                    |
+|                     PocketMedia V2 Android App                    |
 |                                                                   |
 |  +-------------------------+      +----------------------------+  |
 |  | Native UI (Material 3)  |      | Embedded HTTP Server       |  |
@@ -26,9 +26,11 @@ PocketMedia is structured as a decoupled, multi-tier application executing entir
 |                   +------------+-------------+                    |
 |                                |                                  |
 |                   +------------v-------------+                    |
-|                   | Room Database (SQLite)   |                    |
+|                   | Room Database v2 (SQLite)|                    |
 |                   | - Users, Devices, Media  |                    |
 |                   | - Folders, Sessions, Logs|                    |
+|                   | - Favorites, History     |                    |
+|                   | - App Settings           |                    |
 |                   +--------------------------+                    |
 +-------------------------------------------------------------------+
 ```
@@ -56,7 +58,7 @@ Android SAF allows user-directed folder permission grants without needing `MANAG
 ### 2.4 Embedded HTTP Server & Range Requests
 `MediaServer` extends `NanoHTTPD`.
 - **Static Assets**: `WebController` reads web assets from `assets/web/`.
-- **REST APIs**: `ApiController` produces JSON output for authentication, folder listing, media metadata, and system stats.
+- **REST APIs**: `ApiController` produces JSON output for authentication, folder listing, media metadata, favorites, playback history, website settings, and system stats.
 - **HTTP Range Requests**: `StreamController` handles `Range: bytes=START-END` request headers.
   - Returns `HTTP 206 Partial Content`.
   - Sends `Content-Range: bytes START-END/TOTAL`.
@@ -65,7 +67,7 @@ Android SAF allows user-directed folder permission grants without needing `MANAG
 
 ---
 
-## 3. Database Schema
+## 3. Database Schema (Version 2)
 
 | Entity | Key Fields | Description |
 |---|---|---|
@@ -77,3 +79,6 @@ Android SAF allows user-directed folder permission grants without needing `MANAG
 | `PermissionEntity` | `id`, `userId`, `permissionName`, `isAllowed` | Custom permission overrides. |
 | `FolderAccessEntity` | `id`, `userId`, `folderId`, `isAllowed` | Per-folder access rules. |
 | `AccessLogEntity` | `id`, `userId`, `deviceId`, `clientIp`, `action`, `result`, `timestamp` | Security and access audit log. |
+| `FavoriteEntity` | `id`, `userId`, `mediaId`, `createdAt` | User favorite media items. |
+| `PlaybackHistoryEntity` | `id`, `userId`, `mediaId`, `positionMs`, `durationMs`, `lastWatchedAt` | Video playback resume points & watch history. |
+| `SettingsEntity` | `id`, `websiteTitle`, `welcomeMessage`, `accentColor`, `enableUploads` | Website customization & server config. |

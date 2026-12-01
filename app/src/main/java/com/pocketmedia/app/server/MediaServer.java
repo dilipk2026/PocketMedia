@@ -8,8 +8,13 @@ public class MediaServer extends NanoHTTPD {
 
     private final Context context;
 
+    static {
+        NanoHttpdLoggerFilter.applyFilter();
+    }
+
     public MediaServer(Context context, int port) {
         super(port);
+        NanoHttpdLoggerFilter.applyFilter();
         this.context = context.getApplicationContext();
     }
 

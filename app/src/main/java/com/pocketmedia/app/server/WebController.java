@@ -24,14 +24,20 @@ public class WebController {
         try {
             InputStream is = assetManager.open(assetPath);
             String mimeType = getMimeType(uri);
-            Response response = NanoHTTPD.newChunkedResponse(Status.OK, mimeType, is);
+            int available = is.available();
+            Response response = available > 0
+                    ? NanoHTTPD.newFixedLengthResponse(Status.OK, mimeType, is, available)
+                    : NanoHTTPD.newChunkedResponse(Status.OK, mimeType, is);
             response.addHeader("Cache-Control", "no-cache, no-store, must-revalidate");
             return response;
         } catch (Exception e) {
             // Fallback to index.html for SPA client-side routing if asset not found
             try {
                 InputStream is = assetManager.open("web/index.html");
-                return NanoHTTPD.newChunkedResponse(Status.OK, "text/html", is);
+                int available = is.available();
+                return available > 0
+                        ? NanoHTTPD.newFixedLengthResponse(Status.OK, "text/html", is, available)
+                        : NanoHTTPD.newChunkedResponse(Status.OK, "text/html", is);
             } catch (Exception ex) {
                 return NanoHTTPD.newFixedLengthResponse(Status.NOT_FOUND, "text/plain", "404 Not Found");
             }

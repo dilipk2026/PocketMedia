@@ -41,7 +41,9 @@ public class MediaFragment extends Fragment {
         viewModel = new ViewModelProvider(this).get(MediaViewModel.class);
 
         adapter = new MediaAdapter();
-        binding.rvMedia.setLayoutManager(new GridLayoutManager(requireContext(), 3));
+        int screenWidthDp = getResources().getConfiguration().screenWidthDp;
+        int spanCount = Math.max(2, screenWidthDp / 120);
+        binding.rvMedia.setLayoutManager(new GridLayoutManager(requireContext(), spanCount));
         binding.rvMedia.setAdapter(adapter);
 
         viewModel.getAllMedia().observe(getViewLifecycleOwner(), media -> adapter.setMediaList(media));

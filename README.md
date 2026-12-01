@@ -1,29 +1,27 @@
-# PocketMedia 📱
+# PocketMedia V2 📱
 ## Professional Android Media Hosting & Personal Cloud Application
 
-PocketMedia transforms an Android smartphone into a high-performance, secure personal media hosting server. Users can select folders from internal storage or external SD card using the Storage Access Framework (SAF), launch a local HTTP server, and instantly stream videos, browse photos, and download media across devices on the same Wi-Fi network.
+PocketMedia V2 upgrades your Android smartphone into a premium, secure personal media hosting and streaming server. Users can select folders from internal storage or external SD cards using the Storage Access Framework (SAF), launch a local HTTP server, and instantly stream videos, browse photos, track favorites, save playback progress, and download media across devices on the same Wi-Fi network.
 
 ---
 
-## 🌟 Key Features
+## 🌟 What's New in V2
 
-- **Embedded Java HTTP Server**: High-throughput `NanoHTTPD` embedded web server with multi-threaded request routing.
-- **Responsive Web Dashboard**: Served directly from Android assets (`HTML5`, `CSS3`, `Vanilla JavaScript`) with light & dark theme modes. Fully responsive across smartwatches, feature phones, smartphones, tablets, laptops, and 4K displays.
-- **Persistent Admin Password Authentication**: Secure PBKDF2-HMAC-SHA-256 password verifier backed by local database and encrypted preference persistence that survives app restarts, force stops, server restarts, and device reboots.
+- **Favorites Engine**: Heart any photo or video to add it to your synchronized ⭐ Favorites library.
+- **Playback History & Resume**: Video player automatically saves playback progress (`positionMs`) and lets you resume videos right where you left off.
+- **Advanced Player Controls**: Speed selector (`0.5x`, `1.0x`, `1.25x`, `1.5x`, `2.0x`), full-screen toggle, volume control, and keyboard navigation (`ArrowLeft` / `ArrowRight` / `Escape`).
+- **Website Customization**: Custom title, welcome message, accent colors, default sort, and layout settings saved directly in Room DB and served via `/api/settings`.
+- **Enhanced Search Engine**: Filter and search across file names, media categories, file sizes, and folders with instant debounced queries.
+- **Persistent Admin Authentication**: Double-persisted PBKDF2-HMAC-SHA-256 password verifier that survives app force-stops, server restarts, and device reboots.
 - **Direct Website Access**: Open `http://PHONE-IP:8080` directly on any browser — no QR code or pairing code required!
-- **Video Streaming & HTTP Range (206 Partial Content)**: Seamless seeking and playback for MP4, MKV, WEBM videos directly in standard web browsers.
-- **Storage Access Framework (SAF)**: Full support for internal storage and external SD cards without requesting legacy filesystem permissions.
-- **Granular Access Control**: Role-based access (`OWNER`, `VIEWER`, `DOWNLOADER`, `CUSTOM`, `BLOCKED`) with per-feature and per-folder security enforcement.
-- **Batch & ZIP Downloads**: Download individual media items or stream multi-file ZIP archives on-the-fly.
-- **Android Foreground Service**: Continuous background server operation with persistent notification and status updates.
 
 ---
 
-## 🏗️ Architecture
+## 🏗️ Technical Architecture
 
 - **Language**: Java 17
 - **UI Architecture**: MVVM + Repository Pattern
-- **Database**: Room Database with SQLite
+- **Database**: Room Database Version 2 (11 Entities & DAOs)
 - **Web Server**: Embedded NanoHTTPD REST API & static asset server
 - **Media Engine**: Glide for thumbnail generation and MediaMetadataRetriever / ExoPlayer for native Android playback
 

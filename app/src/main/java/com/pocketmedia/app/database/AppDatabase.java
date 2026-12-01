@@ -20,9 +20,12 @@ import java.util.concurrent.Executors;
         SessionEntity.class,
         PermissionEntity.class,
         FolderAccessEntity.class,
-        AccessLogEntity.class
+        AccessLogEntity.class,
+        FavoriteEntity.class,
+        PlaybackHistoryEntity.class,
+        SettingsEntity.class
     },
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 public abstract class AppDatabase extends RoomDatabase {
@@ -39,6 +42,9 @@ public abstract class AppDatabase extends RoomDatabase {
     public abstract PermissionDao permissionDao();
     public abstract FolderAccessDao folderAccessDao();
     public abstract AccessLogDao accessLogDao();
+    public abstract FavoriteDao favoriteDao();
+    public abstract PlaybackHistoryDao playbackHistoryDao();
+    public abstract SettingsDao settingsDao();
 
     public static AppDatabase getInstance(final Context context) {
         if (INSTANCE == null) {
@@ -77,6 +83,22 @@ public abstract class AppDatabase extends RoomDatabase {
                                 now
                         );
                         userDao.insert(owner);
+                    }
+
+                    SettingsDao settingsDao = INSTANCE.settingsDao();
+                    if (settingsDao.getSettingsSync() == null) {
+                        long now = System.currentTimeMillis();
+                        SettingsEntity defaults = new SettingsEntity(
+                                "PocketMedia Cloud",
+                                "Welcome to PocketMedia Personal Cloud",
+                                "#6366f1",
+                                "date-desc",
+                                "grid",
+                                false,
+                                100L * 1024 * 1024,
+                                now
+                        );
+                        settingsDao.insertOrUpdate(defaults);
                     }
                 }
             });

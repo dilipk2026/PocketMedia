@@ -74,7 +74,6 @@ public class DownloadController {
             Response res = NanoHTTPD.newFixedLengthResponse(Status.OK, media.mimeType != null ? media.mimeType : "application/octet-stream", is, media.size);
             String safeFileName = media.displayName.replaceAll("[^a-zA-Z0-9._-]", "_");
             res.addHeader("Content-Disposition", "attachment; filename=\"" + safeFileName + "\"");
-            res.addHeader("Content-Length", String.valueOf(media.size));
             return res;
         } catch (Exception e) {
             e.printStackTrace();
@@ -150,7 +149,6 @@ public class DownloadController {
 
             Response res = NanoHTTPD.newFixedLengthResponse(Status.OK, "application/zip", bais, zipData.length);
             res.addHeader("Content-Disposition", "attachment; filename=\"PocketMedia_Archive.zip\"");
-            res.addHeader("Content-Length", String.valueOf(zipData.length));
             return res;
         } catch (Exception e) {
             e.printStackTrace();

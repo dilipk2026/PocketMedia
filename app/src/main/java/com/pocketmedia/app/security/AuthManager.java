@@ -2,6 +2,7 @@ package com.pocketmedia.app.security;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.os.Looper;
 
 import com.pocketmedia.app.database.AppDatabase;
 import com.pocketmedia.app.database.DeviceDao;
@@ -24,27 +25,35 @@ public class AuthManager {
         String hash = PasswordManager.hashPassword(newPassword.trim(), salt);
         if (hash == null) return false;
 
-        // 1. Persist in SharedPreferences (Primary Backup)
+        // 1. Persist in SharedPreferences (Primary Fast Backup)
         SharedPreferences prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
         prefs.edit()
                 .putString(KEY_PASS_HASH, hash)
                 .putString(KEY_PASS_SALT, salt)
                 .apply();
 
-        // 2. Persist in Room Database
-        AppDatabase db = AppDatabase.getInstance(context);
-        UserDao userDao = db.userDao();
-        UserEntity owner = userDao.getOwner();
-        long now = System.currentTimeMillis();
+        // 2. Persist in Room Database asynchronously if on main thread
+        Runnable dbTask = () -> {
+            AppDatabase db = AppDatabase.getInstance(context);
+            UserDao userDao = db.userDao();
+            UserEntity owner = userDao.getOwner();
+            long now = System.currentTimeMillis();
 
-        if (owner == null) {
-            owner = new UserEntity("Owner", "OWNER", "ACTIVE", hash, salt, now, now);
-            userDao.insert(owner);
+            if (owner == null) {
+                owner = new UserEntity("Owner", "OWNER", "ACTIVE", hash, salt, now, now);
+                userDao.insert(owner);
+            } else {
+                owner.passwordHash = hash;
+                owner.salt = salt;
+                owner.updatedAt = now;
+                userDao.update(owner);
+            }
+        };
+
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            AppDatabase.databaseWriteExecutor.execute(dbTask);
         } else {
-            owner.passwordHash = hash;
-            owner.salt = salt;
-            owner.updatedAt = now;
-            userDao.update(owner);
+            dbTask.run();
         }
 
         return true;
@@ -55,20 +64,29 @@ public class AuthManager {
         String prefHash = prefs.getString(KEY_PASS_HASH, null);
         String prefSalt = prefs.getString(KEY_PASS_SALT, null);
 
-        AppDatabase db = AppDatabase.getInstance(context);
-        UserDao userDao = db.userDao();
-        UserEntity owner = userDao.getOwner();
-
         if (prefHash != null && !prefHash.isEmpty()) {
-            // Restore to UserEntity if database was reset or migrated
-            if (owner != null && (owner.passwordHash == null || owner.passwordHash.isEmpty())) {
-                owner.passwordHash = prefHash;
-                owner.salt = prefSalt;
-                owner.updatedAt = System.currentTimeMillis();
-                userDao.update(owner);
+            // Fast return from SharedPreferences without main thread database query
+            if (Looper.myLooper() != Looper.getMainLooper()) {
+                AppDatabase db = AppDatabase.getInstance(context);
+                UserDao userDao = db.userDao();
+                UserEntity owner = userDao.getOwner();
+                if (owner != null && (owner.passwordHash == null || owner.passwordHash.isEmpty())) {
+                    owner.passwordHash = prefHash;
+                    owner.salt = prefSalt;
+                    owner.updatedAt = System.currentTimeMillis();
+                    userDao.update(owner);
+                }
             }
             return true;
         }
+
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            return false;
+        }
+
+        AppDatabase db = AppDatabase.getInstance(context);
+        UserDao userDao = db.userDao();
+        UserEntity owner = userDao.getOwner();
 
         return owner != null && owner.passwordHash != null && !owner.passwordHash.isEmpty();
     }
