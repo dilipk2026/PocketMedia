@@ -64,6 +64,7 @@ public abstract class AppDatabase extends RoomDatabase {
                             AppDatabase.class,
                             "pocketmedia_database"
                     )
+                    .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
                     .addCallback(sRoomDatabaseCallback)
                     .fallbackToDestructiveMigration()
                     .build();
@@ -83,7 +84,6 @@ public abstract class AppDatabase extends RoomDatabase {
         @Override
         public void onOpen(@NonNull SupportSQLiteDatabase db) {
             super.onOpen(db);
-            seedDatabase(db);
         }
 
         private void seedDatabase(@NonNull SupportSQLiteDatabase db) {

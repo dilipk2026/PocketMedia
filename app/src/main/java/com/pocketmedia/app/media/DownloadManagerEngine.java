@@ -139,6 +139,7 @@ public class DownloadManagerEngine {
             byte[] buffer = new byte[16384];
             int bytesRead;
             long startTime = System.currentTimeMillis();
+            long lastUpdateMs = System.currentTimeMillis();
 
             while ((bytesRead = is.read(buffer)) != -1) {
                 if (!activeDownloadTasks.containsKey(task.id)) {
@@ -154,7 +155,11 @@ public class DownloadManagerEngine {
                 long remainingBytes = totalContentLength - task.downloadedBytes;
                 task.etaSeconds = task.speedBytesPerSec > 0 ? (remainingBytes / task.speedBytesPerSec) : 0;
 
-                db.downloadDao().update(task);
+                long nowMs = System.currentTimeMillis();
+                if (nowMs - lastUpdateMs >= 500) {
+                    lastUpdateMs = nowMs;
+                    db.downloadDao().update(task);
+                }
             }
 
             fos.flush();
