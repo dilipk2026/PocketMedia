@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/nav_dashboard"
+        android:icon="@drawable/ic_server_status"
+        android:title="Dashboard" />
+    <item
+        android:id="@+id/nav_storage"
+        android:icon="@drawable/ic_folder"
+        android:title="Folders" />
+    <item
+        android:id="@+id/nav_media"
+        android:icon="@drawable/ic_photo"
+        android:title="Media" />
+    <item
+        android:id="@+id/nav_devices"
+        android:icon="@drawable/ic_device"
+        android:title="Devices" />
+    <item
+        android:id="@+id/nav_settings"
+        android:icon="@drawable/ic_security"
+        android:title="Settings" />
+</menu>

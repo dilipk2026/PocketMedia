@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PocketMedia Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="dark-theme">
+    <header class="app-header">
+        <div class="header-brand">
+            <div class="logo-icon">📱</div>
+            <h1>PocketMedia</h1>
+        </div>
+        <nav class="nav-tabs">
+            <button class="nav-btn active" data-tab="photos-tab">📷 Photos</button>
+            <button class="nav-btn" data-tab="videos-tab">🎬 Videos</button>
+            <button class="nav-btn" data-tab="folders-tab">📁 Folders</button>
+            <button class="nav-btn" data-tab="downloads-tab">⬇️ Downloads</button>
+            <button class="nav-btn" data-tab="info-tab">ℹ️ System</button>
+        </nav>
+        <div class="header-actions">
+            <button id="theme-toggle-btn" class="theme-toggle-btn" title="Toggle Light/Dark Theme">🌙</button>
+            <span id="user-badge" class="badge">Guest</span>
+            <button id="logout-btn" class="btn btn-secondary">Logout</button>
+        </div>
+    </header>
+
+    <main class="main-content">
+        <!-- Search & Filter Bar -->
+        <div class="toolbar-container">
+            <div class="search-box">
+                <input type="text" id="search-input" placeholder="Search photos and videos...">
+            </div>
+            <div class="filter-controls">
+                <select id="sort-select">
+                    <option value="date-desc">Newest First</option>
+                    <option value="date-asc">Oldest First</option>
+                    <option value="name-asc">Name A-Z</option>
+                    <option value="name-desc">Name Z-A</option>
+                    <option value="size-desc">Largest First</option>
+                </select>
+                <button id="select-mode-btn" class="btn btn-primary">Select Files</button>
+            </div>
+        </div>
+
+        <!-- Photos Tab -->
+        <section id="photos-tab" class="tab-pane active">
+            <div id="photos-grid" class="media-grid"></div>
+            <div id="photos-empty" class="empty-state hidden">
+                <div class="empty-icon">🖼️</div>
+                <h3>No Photos Found</h3>
+                <p>No photos available in shared folders.</p>
+            </div>
+        </section>
+
+        <!-- Videos Tab -->
+        <section id="videos-tab" class="tab-pane hidden">
+            <div id="videos-grid" class="media-grid"></div>
+            <div id="videos-empty" class="empty-state hidden">
+                <div class="empty-icon">🎥</div>
+                <h3>No Videos Found</h3>
+                <p>No videos available in shared folders.</p>
+            </div>
+        </section>
+
+        <!-- Folders Tab -->
+        <section id="folders-tab" class="tab-pane hidden">
+            <div id="folders-list" class="folders-container"></div>
+            <div id="folders-empty" class="empty-state hidden">
+                <div class="empty-icon">📁</div>
+                <h3>No Folders Shared</h3>
+                <p>No folders are currently shared by the host.</p>
+            </div>
+        </section>
+
+        <!-- Downloads Tab -->
+        <section id="downloads-tab" class="tab-pane hidden">
+            <div class="downloads-panel">
+                <h2>Batch Download Center</h2>
+                <p>Select multiple photos or videos to download them as a single ZIP package.</p>
+                <div id="selection-summary" class="selection-box">
+                    <span id="selected-count">0 items selected</span>
+                    <button id="download-selected-btn" class="btn btn-success" disabled>Download Selected ZIP</button>
+                    <button id="clear-selection-btn" class="btn btn-secondary">Clear Selection</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- System Info Tab -->
+        <section id="info-tab" class="tab-pane hidden">
+            <div class="info-card">
+                <h2>PocketMedia Host Information</h2>
+                <div class="stat-row"><span>User Role:</span> <strong id="stat-role">-</strong></div>
+                <div class="stat-row"><span>Device Label:</span> <strong id="stat-device">-</strong></div>
+                <div class="stat-row"><span>Photos Indexed:</span> <strong id="stat-photos">-</strong></div>
+                <div class="stat-row"><span>Videos Indexed:</span> <strong id="stat-videos">-</strong></div>
+                <div class="stat-row"><span>Bandwidth Speed:</span> <strong id="stat-speed">-</strong></div>
+                <div class="stat-row"><span>Total Data Transferred:</span> <strong id="stat-transferred">-</strong></div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Lightbox / Preview Modal -->
+    <div id="preview-modal" class="modal hidden">
+        <div class="modal-content">
+            <button id="modal-close" class="modal-close">&times;</button>
+            <button id="modal-prev" class="modal-nav-btn modal-nav-prev">&lsaquo;</button>
+            <button id="modal-next" class="modal-nav-btn modal-nav-next">&rsaquo;</button>
+            <div id="modal-body" class="modal-body"></div>
+            <div class="modal-footer">
+                <span id="modal-title" class="modal-title">Media Title</span>
+                <a id="modal-download-btn" href="#" class="btn btn-primary" download>Download File</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <script src="auth.js"></script>
+    <script src="gallery.js"></script>
+    <script src="folders.js"></script>
+    <script src="downloads.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>

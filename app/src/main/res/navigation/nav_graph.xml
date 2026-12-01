@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/nav_graph"
+    app:startDestination="@id/nav_dashboard">
+
+    <fragment
+        android:id="@+id/nav_dashboard"
+        android:name="com.pocketmedia.app.fragments.DashboardFragment"
+        android:label="Dashboard" />
+
+    <fragment
+        android:id="@+id/nav_storage"
+        android:name="com.pocketmedia.app.fragments.StorageFragment"
+        android:label="Shared Folders" />
+
+    <fragment
+        android:id="@+id/nav_media"
+        android:name="com.pocketmedia.app.fragments.MediaFragment"
+        android:label="Media Library" />
+
+    <fragment
+        android:id="@+id/nav_devices"
+        android:name="com.pocketmedia.app.fragments.DevicesFragment"
+        android:label="Connected Devices" />
+
+    <fragment
+        android:id="@+id/nav_settings"
+        android:name="com.pocketmedia.app.fragments.SettingsFragment"
+        android:label="Settings" />
+
+</navigation>

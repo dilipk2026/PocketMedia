@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PocketMedia - Admin Authentication</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="dark-theme login-body">
+    <div class="login-card">
+        <div class="login-header">
+            <div class="logo-icon-large">📱</div>
+            <h1>PocketMedia</h1>
+            <p id="login-sub-title">Personal Media Server Access</p>
+        </div>
+
+        <div id="login-error" class="alert alert-danger hidden"></div>
+
+        <form id="login-form">
+            <div class="form-group">
+                <label for="device-label-input">Device Name / Label</label>
+                <input type="text" id="device-label-input" placeholder="e.g. Living Room TV, iPad, Laptop" required>
+            </div>
+
+            <div id="password-group" class="form-group">
+                <label for="password-input" id="password-label">Administrator Password</label>
+                <input type="password" id="password-input" placeholder="Enter server access password" required>
+            </div>
+
+            <button type="submit" id="submit-btn" class="btn btn-primary btn-block">Sign In &amp; Connect</button>
+        </form>
+    </div>
+
+    <script src="auth.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            const hasAuth = await Auth.checkAuth();
+            if (hasAuth) {
+                window.location.href = 'index.html';
+                return;
+            }
+
+            const deviceInput = document.getElementById('device-label-input');
+            deviceInput.value = navigator.userAgent.includes('Mobile') ? 'Mobile Browser' : 'Desktop Browser';
+
+            const status = await Auth.getStatus();
+            if (!status.hasPassword) {
+                document.getElementById('login-sub-title').textContent = 'Initial Setup: Set Admin Password';
+                document.getElementById('password-label').textContent = 'Create Admin Password (Min 4 chars)';
+                document.getElementById('password-input').placeholder = 'Choose admin password';
+                document.getElementById('submit-btn').textContent = 'Set Password & Connect';
+            }
+
+            document.getElementById('login-form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const label = deviceInput.value.trim();
+                const pass = document.getElementById('password-input').value;
+                const errDiv = document.getElementById('login-error');
+
+                errDiv.classList.add('hidden');
+
+                const result = await Auth.login({
+                    password: pass,
+                    deviceLabel: label,
+                    fingerprint: 'web_' + Math.random().toString(36).substring(2, 10),
+                    deviceType: navigator.userAgent.includes('Mobile') ? 'Mobile' : 'Desktop'
+                });
+
+                if (result.success) {
+                    window.location.href = 'index.html';
+                } else {
+                    errDiv.textContent = result.message || 'Authorization failed. Incorrect administrator password.';
+                    errDiv.classList.remove('hidden');
+                }
+            });
+        });
+    </script>
+</body>
+</html>
