@@ -17,7 +17,7 @@ PocketMedia features 4 dedicated section hubs for clean, uncluttered navigation:
 
 ![PocketMedia 2.5 Navigation Hubs](file:///C:/Users/dilip/AndroidStudioProjects/PocketMedia/app/src/main/res/drawable/ic_app_logo_large.xml)
 
-1. **🎬 Media Server Hub (`MediaServerHubFragment`):** Dedicated control panel for photos/videos streaming, gallery, playlists, SAF folders, and Media Server (Port 8080) metrics.
+1. **🎬 Media Server Hub (`MediaServerHubFragment`):** Dedicated control panel for photos/videos streaming, MP3 audio playback, gallery, playlists, SAF folders, and Media Server (Port 8080) metrics.
 2. **🌐 Website Hosting Hub (`WebsiteHostingHubFragment`):** Control panel for local web hosting, site templates, domain slugs, in-app web editor, and Website Server (Port 8081) metrics.
 3. **💾 Storage & Downloads Hub (`StorageDownloadsHubFragment`):** Integrated disk usage analyzer, active download manager, and cache cleaner.
 4. **🛡️ Security & System Hub (`SecuritySystemHubFragment`):** PBKDF2 password setup, active device sessions, security audit logs, health diagnostics, and system backup/restore.
@@ -26,8 +26,13 @@ PocketMedia features 4 dedicated section hubs for clean, uncluttered navigation:
 
 ## 🌟 Key Platform Capabilities
 
+### 🎵 Dedicated MP3 / Audio Player
+- **Multi-Format Audio Indexing:** Indexes `.mp3`, `.m4a`, `.aac`, `.flac`, `.wav`, `.ogg`, `.opus`, `.amr`, and `.wma` formats across SAF folders.
+- **Dedicated Audio Player (`AudioPlayerActivity`):** AndroidX Media3 ExoPlayer audio playback with seekbar, track title, artist info, play/pause, prev/next, speed menu (`0.5x`–`2.0x`), and favorite toggle.
+- **Web Client Audio Player:** Embedded HTML5 `<audio>` player inside the web dashboard lightbox preview modal.
+
 ### 📡 Dual Independent Server Architecture
-- **Media Server (Port 8080):** Streams local photos and videos with HTTP 206 Partial Content range support (ExoPlayer seekable streaming).
+- **Media Server (Port 8080):** Streams local photos, videos, and MP3 audio with HTTP 206 Partial Content range support (ExoPlayer seekable streaming).
 - **Website Hosting Server (Port 8081):** Hosts multiple static websites (`http://<LAN_IP>:8081/sites/<slug>/`) with canonical path anti-path-traversal protection, MIME detection, SPA fallback, and public/private access control.
 - **Independent Lifecycles:** Start, stop, or restart Media Server and Website Server independently without interfering with each other.
 
@@ -39,7 +44,7 @@ PocketMedia features 4 dedicated section hubs for clean, uncluttered navigation:
 - **Independent Decoding Verification (`decodeQrCode`):** Programmatically decodes and verifies generated QR code payloads before rendering.
 
 ### 🎬 Smart Media Gallery & Playlists
-- **Smart Categorization:** Browse Photos, Videos, Favorites, History, Duplicates, and Playlists.
+- **Smart Categorization:** Browse Photos, Videos, Music, Favorites, History, Duplicates, and Playlists.
 - **Photo Viewer & Slideshow:** Touch zoom, pan, swipe navigation, and auto-advancing slideshow mode.
 - **Video Player (AndroidX Media3 ExoPlayer):** Speed adjustment (`0.5x`–`2.0x`), Picture-in-Picture (PiP), and position resume.
 

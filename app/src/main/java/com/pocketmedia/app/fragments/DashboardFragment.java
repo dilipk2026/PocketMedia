@@ -114,6 +114,15 @@ public class DashboardFragment extends Fragment {
         });
 
         // Navigation Buttons
+        // Card Direct Access Click Listeners
+        binding.cardMediaServer.setOnClickListener(v -> {
+            Navigation.findNavController(v).navigate(R.id.nav_media_hub);
+        });
+
+        binding.cardWebsiteServer.setOnClickListener(v -> {
+            Navigation.findNavController(v).navigate(R.id.nav_website_hub);
+        });
+
         binding.btnOpenMediaGallery.setOnClickListener(v -> {
             Navigation.findNavController(v).navigate(R.id.nav_media);
         });

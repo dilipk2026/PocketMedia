@@ -129,6 +129,8 @@ public class MediaRepository {
                         mediaType = "IMAGE";
                     } else if (mimeType.startsWith("video/")) {
                         mediaType = "VIDEO";
+                    } else if (mimeType.startsWith("audio/")) {
+                        mediaType = "AUDIO";
                     }
 
                     if (mediaType != null) {
@@ -141,6 +143,9 @@ public class MediaRepository {
                             durationMs = details.durationMs;
                             width = details.width;
                             height = details.height;
+                        } else if ("AUDIO".equals(mediaType)) {
+                            MediaMetadataManager.MediaDetails details = MediaMetadataManager.extractAudioMetadata(context, file.getUri());
+                            durationMs = details.durationMs;
                         } else if ("IMAGE".equals(mediaType)) {
                             MediaMetadataManager.MediaDetails details = MediaMetadataManager.extractImageMetadata(context, file.getUri());
                             width = details.width;
@@ -218,6 +223,16 @@ public class MediaRepository {
         if (lower.endsWith(".ts") || lower.endsWith(".mts") || lower.endsWith(".m2ts")) return "video/mp2t";
         if (lower.endsWith(".ogv")) return "video/ogg";
         if (lower.endsWith(".mpg") || lower.endsWith(".mpeg")) return "video/mpeg";
+
+        // Audio / MP3
+        if (lower.endsWith(".mp3")) return "audio/mpeg";
+        if (lower.endsWith(".m4a")) return "audio/mp4";
+        if (lower.endsWith(".aac")) return "audio/aac";
+        if (lower.endsWith(".flac")) return "audio/flac";
+        if (lower.endsWith(".wav")) return "audio/x-wav";
+        if (lower.endsWith(".ogg") || lower.endsWith(".opus")) return "audio/ogg";
+        if (lower.endsWith(".amr")) return "audio/amr";
+        if (lower.endsWith(".wma")) return "audio/x-ms-wma";
 
         return null;
     }

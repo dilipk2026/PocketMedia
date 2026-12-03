@@ -111,6 +111,7 @@ const Gallery = {
             if (Downloads.selectedIds.has(item.id)) card.classList.add('selected');
 
             const isVideo = item.mediaType === 'VIDEO';
+            const isAudio = item.mediaType === 'AUDIO';
             const thumbUrl = `/api/thumbnail?id=${item.id}&token=${token}`;
             const ext = item.displayName.split('.').pop().toUpperCase();
 
@@ -118,6 +119,7 @@ const Gallery = {
                 <div class="thumbnail-wrapper">
                     <img src="${thumbUrl}" alt="${item.displayName}" loading="lazy" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\\'http://www.w3.org/2000/svg\\' width=\\'100\\' height=\\'100\\'><rect width=\\'100\\' height=\\'100\\' fill=\\'%231e293b\\'/></svg>'">
                     ${isVideo ? '<div class="play-overlay">▶</div>' : ''}
+                    ${isAudio ? '<div class="play-overlay">🎵</div>' : ''}
                     <span class="media-badge">${ext}</span>
                 </div>
                 <div class="media-info">
@@ -154,6 +156,7 @@ const Gallery = {
             }
 
             const isVideo = item.mediaType === 'VIDEO';
+            const isAudio = item.mediaType === 'AUDIO';
             const thumbUrl = `/api/thumbnail?id=${item.id}&token=${token}`;
             const ext = item.displayName.split('.').pop().toUpperCase();
 
@@ -161,6 +164,7 @@ const Gallery = {
                 <div class="thumbnail-wrapper">
                     <img src="${thumbUrl}" alt="${item.displayName}" loading="lazy" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\\'http://www.w3.org/2000/svg\\' width=\\'100\\' height=\\'100\\'><rect width=\\'100\\' height=\\'100\\' fill=\\'%231e293b\\'/></svg>'">
                     ${isVideo ? '<div class="play-overlay">▶</div>' : ''}
+                    ${isAudio ? '<div class="play-overlay">🎵</div>' : ''}
                     <span class="media-badge">${ext}</span>
                     ${isSelectMode ? `<input type="checkbox" class="checkbox-select" ${Downloads.selectedIds.has(item.id) ? 'checked' : ''}>` : ''}
                 </div>
@@ -239,6 +243,32 @@ const Gallery = {
 
             modalBody.appendChild(video);
             this.activeVideoElement = video;
+        } else if (item.mediaType === 'AUDIO') {
+            if (speedSelect) speedSelect.classList.remove('hidden');
+
+            const streamUrl = `/api/stream?id=${item.id}&token=${token}`;
+            const audioContainer = document.createElement('div');
+            audioContainer.style.display = 'flex';
+            audioContainer.style.flexDirection = 'column';
+            audioContainer.style.alignItems = 'center';
+            audioContainer.style.justifyContent = 'center';
+            audioContainer.style.padding = '32px';
+            audioContainer.style.width = '100%';
+
+            audioContainer.innerHTML = `
+                <div style="font-size: 64px; margin-bottom: 20px;">🎵</div>
+                <audio controls autoplay src="${streamUrl}" style="width: 100%; max-width: 500px;"></audio>
+            `;
+
+            const audioEl = audioContainer.querySelector('audio');
+            if (speedSelect && audioEl) {
+                speedSelect.value = '1';
+                speedSelect.onchange = (e) => {
+                    audioEl.playbackRate = parseFloat(e.target.value);
+                };
+            }
+
+            modalBody.appendChild(audioContainer);
         } else {
             if (speedSelect) speedSelect.classList.add('hidden');
             const streamUrl = `/api/stream?id=${item.id}&token=${token}`;

@@ -40,6 +40,22 @@ public class MediaMetadataManager {
         }
     }
 
+    public static MediaDetails extractAudioMetadata(Context context, Uri uri) {
+        MediaMetadataRetriever retriever = new MediaMetadataRetriever();
+        try {
+            retriever.setDataSource(context, uri);
+            String durationStr = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION);
+            long durationMs = durationStr != null ? Long.parseLong(durationStr) : 0;
+            return new MediaDetails(durationMs, 0, 0);
+        } catch (Exception e) {
+            return new MediaDetails(0, 0, 0);
+        } finally {
+            try {
+                retriever.release();
+            } catch (Exception ignored) {}
+        }
+    }
+
     public static MediaDetails extractImageMetadata(Context context, Uri uri) {
         try (java.io.InputStream is = context.getContentResolver().openInputStream(uri)) {
             if (is != null) {

@@ -114,6 +114,8 @@ public class MediaFragment extends Fragment {
                 currentCategory = "IMAGE";
             } else if (checkedIds.contains(binding.chipVideos.getId())) {
                 currentCategory = "VIDEO";
+            } else if (checkedIds.contains(binding.chipAudio.getId())) {
+                currentCategory = "AUDIO";
             } else if (checkedIds.contains(binding.chipFavorites.getId())) {
                 currentCategory = "FAVORITES";
             } else {
@@ -182,6 +184,8 @@ public class MediaFragment extends Fragment {
                     matchesCat = "IMAGE".equals(item.mediaType);
                 } else if ("VIDEO".equals(currentCategory)) {
                     matchesCat = "VIDEO".equals(item.mediaType);
+                } else if ("AUDIO".equals(currentCategory)) {
+                    matchesCat = "AUDIO".equals(item.mediaType);
                 } else if ("FAVORITES".equals(currentCategory)) {
                     matchesCat = favoriteIds.contains(item.id);
                 }
@@ -253,6 +257,10 @@ public class MediaFragment extends Fragment {
                     if ("VIDEO".equals(item.mediaType)) {
                         Intent intent = new Intent(requireContext(), VideoPlayerActivity.class);
                         intent.putExtra(VideoPlayerActivity.EXTRA_MEDIA_ID, item.id);
+                        startActivity(intent);
+                    } else if ("AUDIO".equals(item.mediaType)) {
+                        Intent intent = new Intent(requireContext(), com.pocketmedia.app.activities.AudioPlayerActivity.class);
+                        intent.putExtra(com.pocketmedia.app.activities.AudioPlayerActivity.EXTRA_MEDIA_ID, item.id);
                         startActivity(intent);
                     } else {
                         Intent intent = new Intent(requireContext(), PhotoViewerActivity.class);

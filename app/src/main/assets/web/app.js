@@ -183,6 +183,15 @@ document.addEventListener('DOMContentLoaded', async () => {
                 if (empty) empty.classList.add('hidden');
             }
             Gallery.renderGrid('videos-grid', videos, isSelectMode);
+        } else if (tabId === 'music-tab') {
+            const music = await Gallery.loadMedia('AUDIO', query);
+            const empty = document.getElementById('music-empty');
+            if (music.length === 0) {
+                if (empty) empty.classList.remove('hidden');
+            } else {
+                if (empty) empty.classList.add('hidden');
+            }
+            Gallery.renderGrid('music-grid', music, isSelectMode);
         } else if (tabId === 'favorites-tab') {
             const favorites = await Gallery.loadFavorites();
             const empty = document.getElementById('favorites-empty');

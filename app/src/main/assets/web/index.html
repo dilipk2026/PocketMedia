@@ -15,6 +15,7 @@
         <nav class="nav-tabs">
             <button class="nav-btn active" data-tab="photos-tab">📷 Photos</button>
             <button class="nav-btn" data-tab="videos-tab">🎬 Videos</button>
+            <button class="nav-btn" data-tab="music-tab">🎵 Music</button>
             <button class="nav-btn" data-tab="favorites-tab">⭐ Favorites</button>
             <button class="nav-btn" data-tab="history-tab">⏱️ History</button>
             <button class="nav-btn" data-tab="duplicates-tab">👥 Duplicates</button>
@@ -33,7 +34,7 @@
         <!-- Search & Filter Bar -->
         <div class="toolbar-container">
             <div class="search-box">
-                <input type="text" id="search-input" placeholder="Search photos and videos...">
+                <input type="text" id="search-input" placeholder="Search photos, videos and audio tracks...">
             </div>
             <div class="filter-controls">
                 <select id="sort-select">
@@ -64,6 +65,16 @@
                 <div class="empty-icon">🎥</div>
                 <h3>No Videos Found</h3>
                 <p>No videos available in shared folders.</p>
+            </div>
+        </section>
+
+        <!-- Music / Audio Tab -->
+        <section id="music-tab" class="tab-pane hidden">
+            <div id="music-grid" class="media-grid"></div>
+            <div id="music-empty" class="empty-state hidden">
+                <div class="empty-icon">🎵</div>
+                <h3>No Audio Tracks Found</h3>
+                <p>No MP3 audio tracks available in shared folders.</p>
             </div>
         </section>
 
@@ -133,7 +144,7 @@
             <div class="info-card">
                 <h2>PocketMedia Host Information</h2>
                 <div class="stat-row"><span>Developer:</span> <strong>Dilip</strong></div>
-                <div class="stat-row"><span>Application Version:</span> <strong>v2.0.0 (Build 1)</strong></div>
+                <div class="stat-row"><span>Application Version:</span> <strong>v1.0.0 (Build 1)</strong></div>
                 <div class="stat-row"><span>User Role:</span> <strong id="stat-role">-</strong></div>
                 <div class="stat-row"><span>Device Label:</span> <strong id="stat-device">-</strong></div>
                 <div class="stat-row"><span>Photos Indexed:</span> <strong id="stat-photos">-</strong></div>
