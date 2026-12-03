@@ -40,7 +40,9 @@ public class RequestRouter {
         }
 
         Response response;
-        if (uri.startsWith("/api/stream")) {
+        if (uri.startsWith("/sites/")) {
+            response = com.pocketmedia.app.website.WebsiteHostingManager.serveHostedWebsite(context, session, sessionInfo);
+        } else if (uri.startsWith("/api/stream")) {
             response = StreamController.serveMediaStream(context, session, sessionInfo);
         } else if (uri.startsWith("/api/download-zip")) {
             response = DownloadController.serveZipDownload(context, session, sessionInfo);

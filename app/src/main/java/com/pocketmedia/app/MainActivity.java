@@ -25,6 +25,8 @@ public class MainActivity extends AppCompatActivity {
             NavigationUI.setupWithNavController(binding.bottomNavigation, navController);
         }
 
+        com.pocketmedia.app.server.ServerManager.getInstance(this).startServer();
+
         com.pocketmedia.app.audit.ActivityLogManager.logEvent(this, "APP_OPENED", 0, "Host Phone", "127.0.0.1", "APP_LIFECYCLE", "SUCCESS", "Main activity opened");
     }
 

@@ -74,6 +74,9 @@ dependencies {
     // DocumentFile for SAF
     implementation(libs.documentfile)
 
+    // QR Code Encoding
+    implementation(libs.zxing)
+
     testImplementation(libs.junit)
     androidTestImplementation(libs.espresso.core)
     androidTestImplementation(libs.ext.junit)

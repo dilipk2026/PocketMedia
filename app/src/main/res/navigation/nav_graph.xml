@@ -64,4 +64,14 @@
         android:name="com.pocketmedia.app.fragments.WebsitePreviewFragment"
         android:label="Website Live Preview" />
 
+    <fragment
+        android:id="@+id/nav_website_hosting"
+        android:name="com.pocketmedia.app.fragments.WebsiteHostingFragment"
+        android:label="Website Hosting Platform" />
+
+    <fragment
+        android:id="@+id/nav_website_manager"
+        android:name="com.pocketmedia.app.fragments.WebsiteManagerFragment"
+        android:label="Website Manager" />
+
 </navigation>

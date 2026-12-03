@@ -9,6 +9,7 @@ import com.pocketmedia.app.database.AppDatabase;
 import com.pocketmedia.app.database.FolderEntity;
 import com.pocketmedia.app.database.MediaEntity;
 import com.pocketmedia.app.database.SettingsEntity;
+import com.pocketmedia.app.database.WebsiteEntity;
 
 import java.io.BufferedReader;
 import java.io.InputStream;
@@ -27,16 +28,14 @@ public class BackupManager {
         public String message;
         public int restoredFolders;
         public int restoredMedia;
-        public int restoredFavorites;
-        public int restoredHistory;
+        public int restoredWebsites;
 
-        public RestoreReport(boolean success, String message, int restoredFolders, int restoredMedia, int restoredFavorites, int restoredHistory) {
+        public RestoreReport(boolean success, String message, int restoredFolders, int restoredMedia, int restoredWebsites) {
             this.success = success;
             this.message = message;
             this.restoredFolders = restoredFolders;
             this.restoredMedia = restoredMedia;
-            this.restoredFavorites = restoredFavorites;
-            this.restoredHistory = restoredHistory;
+            this.restoredWebsites = restoredWebsites;
         }
     }
 
@@ -45,7 +44,7 @@ public class BackupManager {
 
         JsonObject root = new JsonObject();
         JsonObject manifest = new JsonObject();
-        manifest.addProperty("version", "3.0");
+        manifest.addProperty("version", "4.0");
         manifest.addProperty("app", "PocketMedia");
         manifest.addProperty("timestamp", System.currentTimeMillis());
         root.add("manifest", manifest);
@@ -95,6 +94,24 @@ public class BackupManager {
         }
         root.add("media", mediaArr);
 
+        // 4. Hosted Website Registrations
+        List<WebsiteEntity> websites = db.websiteDao().getAllWebsitesSync();
+        JsonArray sitesArr = new JsonArray();
+        for (WebsiteEntity w : websites) {
+            JsonObject wJson = new JsonObject();
+            wJson.addProperty("name", w.name);
+            wJson.addProperty("slug", w.slug);
+            wJson.addProperty("description", w.description);
+            wJson.addProperty("rootTreeUri", w.rootTreeUri);
+            wJson.addProperty("managedPath", w.managedPath);
+            wJson.addProperty("indexFile", w.indexFile);
+            wJson.addProperty("isEnabled", w.isEnabled);
+            wJson.addProperty("isPublic", w.isPublic);
+            wJson.addProperty("spaFallback", w.spaFallback);
+            sitesArr.add(wJson);
+        }
+        root.add("hostedWebsites", sitesArr);
+
         String rawJson = gson.toJson(root);
         String checksum = computeSha256(rawJson);
 
@@ -122,7 +139,7 @@ public class BackupManager {
 
             JsonObject packageJson = gson.fromJson(sb.toString(), JsonObject.class);
             if (packageJson == null || !packageJson.has("payload")) {
-                return new RestoreReport(false, "Invalid backup package structure", 0, 0, 0, 0);
+                return new RestoreReport(false, "Invalid backup package structure", 0, 0, 0);
             }
 
             JsonObject payload = packageJson.getAsJsonObject("payload");
@@ -130,13 +147,14 @@ public class BackupManager {
             String calculatedChecksum = computeSha256(gson.toJson(payload));
 
             if (!checksum.isEmpty() && !checksum.equalsIgnoreCase(calculatedChecksum)) {
-                return new RestoreReport(false, "Backup checksum integrity verification failed", 0, 0, 0, 0);
+                return new RestoreReport(false, "Backup checksum integrity verification failed", 0, 0, 0);
             }
 
             AppDatabase db = AppDatabase.getInstance(context);
 
             int restoredFolders = 0;
             int restoredMedia = 0;
+            int restoredWebsites = 0;
 
             // Restore Settings
             if (payload.has("settings")) {
@@ -191,9 +209,36 @@ public class BackupManager {
                 }
             }
 
-            return new RestoreReport(true, "Backup restored successfully", restoredFolders, restoredMedia, 0, 0);
+            // Restore Hosted Websites
+            if (payload.has("hostedWebsites")) {
+                JsonArray sitesArr = payload.getAsJsonArray("hostedWebsites");
+                long now = System.currentTimeMillis();
+                for (int i = 0; i < sitesArr.size(); i++) {
+                    JsonObject wJson = sitesArr.get(i).getAsJsonObject();
+                    String slug = wJson.get("slug").getAsString();
+                    WebsiteEntity existing = db.websiteDao().getBySlugSync(slug);
+                    if (existing == null) {
+                        WebsiteEntity site = new WebsiteEntity(
+                                wJson.get("name").getAsString(),
+                                slug,
+                                wJson.has("description") ? wJson.get("description").getAsString() : "",
+                                wJson.has("rootTreeUri") ? wJson.get("rootTreeUri").getAsString() : null,
+                                wJson.has("managedPath") ? wJson.get("managedPath").getAsString() : null,
+                                wJson.has("indexFile") ? wJson.get("indexFile").getAsString() : "index.html",
+                                wJson.has("isEnabled") && wJson.get("isEnabled").getAsBoolean(),
+                                wJson.has("isPublic") && wJson.get("isPublic").getAsBoolean(),
+                                wJson.has("spaFallback") && wJson.get("spaFallback").getAsBoolean(),
+                                now, now, now
+                        );
+                        db.websiteDao().insert(site);
+                        restoredWebsites++;
+                    }
+                }
+            }
+
+            return new RestoreReport(true, "Backup restored successfully", restoredFolders, restoredMedia, restoredWebsites);
         } catch (Exception e) {
-            return new RestoreReport(false, "Restore failed: " + e.getMessage(), 0, 0, 0, 0);
+            return new RestoreReport(false, "Restore failed: " + e.getMessage(), 0, 0, 0);
         }
     }
 

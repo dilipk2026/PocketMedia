@@ -6,6 +6,7 @@ import androidx.annotation.NonNull;
 import androidx.room.Database;
 import androidx.room.Room;
 import androidx.room.RoomDatabase;
+import androidx.room.migration.Migration;
 import androidx.sqlite.db.SupportSQLiteDatabase;
 
 import java.util.concurrent.ExecutorService;
@@ -28,9 +29,10 @@ import java.util.concurrent.Executors;
         ActivityLogEntity.class,
         WebsiteConfigEntity.class,
         CustomAlbumEntity.class,
-        AlbumMediaEntity.class
+        AlbumMediaEntity.class,
+        WebsiteEntity.class
     },
-    version = 5,
+    version = 6,
     exportSchema = false
 )
 public abstract class AppDatabase extends RoomDatabase {
@@ -54,6 +56,29 @@ public abstract class AppDatabase extends RoomDatabase {
     public abstract ActivityLogDao activityLogDao();
     public abstract WebsiteConfigDao websiteConfigDao();
     public abstract CustomAlbumDao customAlbumDao();
+    public abstract WebsiteDao websiteDao();
+
+    public static final Migration MIGRATION_5_6 = new Migration(5, 6) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase db) {
+            db.execSQL("CREATE TABLE IF NOT EXISTS `hosted_websites` (" +
+                    "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "`name` TEXT NOT NULL, " +
+                    "`slug` TEXT NOT NULL, " +
+                    "`description` TEXT, " +
+                    "`rootTreeUri` TEXT, " +
+                    "`managedPath` TEXT, " +
+                    "`indexFile` TEXT NOT NULL, " +
+                    "`isEnabled` INTEGER NOT NULL, " +
+                    "`isPublic` INTEGER NOT NULL, " +
+                    "`spaFallback` INTEGER NOT NULL, " +
+                    "`createdAt` INTEGER NOT NULL, " +
+                    "`updatedAt` INTEGER NOT NULL, " +
+                    "`lastAccessedAt` INTEGER NOT NULL);");
+            db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_hosted_websites_slug` ON `hosted_websites` (`slug`);");
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_hosted_websites_isEnabled` ON `hosted_websites` (`isEnabled`);");
+        }
+    };
 
     public static AppDatabase getInstance(final Context context) {
         if (INSTANCE == null) {
@@ -65,6 +90,7 @@ public abstract class AppDatabase extends RoomDatabase {
                             "pocketmedia_database"
                     )
                     .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
+                    .addMigrations(MIGRATION_5_6)
                     .addCallback(sRoomDatabaseCallback)
                     .fallbackToDestructiveMigration()
                     .build();

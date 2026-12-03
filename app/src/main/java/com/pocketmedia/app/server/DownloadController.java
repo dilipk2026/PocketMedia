@@ -9,6 +9,7 @@ import com.pocketmedia.app.access.PermissionManager;
 import com.pocketmedia.app.analytics.BandwidthMonitor;
 import com.pocketmedia.app.database.AppDatabase;
 import com.pocketmedia.app.database.MediaEntity;
+import com.pocketmedia.app.media.ZipEngine;
 import com.pocketmedia.app.security.SessionManager;
 
 import fi.iki.elonen.NanoHTTPD;
@@ -16,17 +17,13 @@ import fi.iki.elonen.NanoHTTPD.IHTTPSession;
 import fi.iki.elonen.NanoHTTPD.Response;
 import fi.iki.elonen.NanoHTTPD.Response.Status;
 
-import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.InputStream;
-import java.io.PipedInputStream;
-import java.io.PipedOutputStream;
 import java.util.ArrayList;
 import java.util.List;
-
 import java.util.Map;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipOutputStream;
 
 public class DownloadController {
 
@@ -121,38 +118,38 @@ public class DownloadController {
             return NanoHTTPD.newFixedLengthResponse(Status.NOT_FOUND, "application/json", "{\"error\":\"No authorized media found\"}");
         }
 
+        File cacheDir = new File(context.getCacheDir(), "zip_archives");
+        if (!cacheDir.exists()) cacheDir.mkdirs();
+
+        File tempZipFile = new File(cacheDir, "pocketmedia_export_" + System.currentTimeMillis() + ".zip");
+
         try {
-            ByteArrayOutputStream baos = new ByteArrayOutputStream();
-            ZipOutputStream zos = new ZipOutputStream(baos);
-
-            byte[] buffer = new byte[8192];
-            for (MediaEntity media : mediaList) {
-                Uri uri = Uri.parse(media.documentUri);
-                InputStream is = context.getContentResolver().openInputStream(uri);
-                if (is != null) {
-                    String entryName = com.pocketmedia.app.media.ZipEngine.sanitizeEntryName(media.displayName);
-                    zos.putNextEntry(new ZipEntry(entryName));
-                    int len;
-                    while ((len = is.read(buffer)) > 0) {
-                        zos.write(buffer, 0, len);
-                        BandwidthMonitor.recordTransferredBytes(len);
-                    }
-                    zos.closeEntry();
-                    is.close();
-                }
+            try (FileOutputStream fos = new FileOutputStream(tempZipFile)) {
+                ZipEngine.createZipArchive(context, mediaList, fos, null);
             }
-            zos.finish();
-            zos.close();
 
-            byte[] zipData = baos.toByteArray();
-            ByteArrayInputStream bais = new ByteArrayInputStream(zipData);
+            long zipLength = tempZipFile.length();
+            BandwidthMonitor.recordTransferredBytes(zipLength);
 
-            Response res = NanoHTTPD.newFixedLengthResponse(Status.OK, "application/zip", bais, zipData.length);
+            InputStream fis = new FileInputStream(tempZipFile) {
+                @Override
+                public void close() throws java.io.IOException {
+                    super.close();
+                    if (tempZipFile.exists()) {
+                        tempZipFile.delete();
+                    }
+                }
+            };
+
+            Response res = NanoHTTPD.newFixedLengthResponse(Status.OK, "application/zip", fis, zipLength);
             res.addHeader("Content-Disposition", "attachment; filename=\"PocketMedia_Archive.zip\"");
             return res;
         } catch (Exception e) {
+            if (tempZipFile.exists()) {
+                tempZipFile.delete();
+            }
             e.printStackTrace();
-            return NanoHTTPD.newFixedLengthResponse(Status.INTERNAL_ERROR, "text/plain", "Error generating ZIP archive");
+            return NanoHTTPD.newFixedLengthResponse(Status.INTERNAL_ERROR, "text/plain", "Error generating ZIP archive: " + e.getMessage());
         }
     }
 }

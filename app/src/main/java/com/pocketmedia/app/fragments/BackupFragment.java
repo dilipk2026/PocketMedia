@@ -69,7 +69,7 @@ public class BackupFragment extends Fragment {
                                     if (getActivity() != null) {
                                         getActivity().runOnUiThread(() -> {
                                             if (report.success) {
-                                                Toast.makeText(requireContext(), "Restore Complete: " + report.restoredFolders + " folders & " + report.restoredMedia + " media items restored", Toast.LENGTH_LONG).show();
+                                                Toast.makeText(requireContext(), "Restore Complete: " + report.restoredFolders + " folders, " + report.restoredMedia + " media items & " + report.restoredWebsites + " websites restored", Toast.LENGTH_LONG).show();
                                             } else {
                                                 Toast.makeText(requireContext(), "Restore Failed: " + report.message, Toast.LENGTH_LONG).show();
                                             }

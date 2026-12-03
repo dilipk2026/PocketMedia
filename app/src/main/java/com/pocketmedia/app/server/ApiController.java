@@ -96,6 +96,14 @@ public class ApiController {
                 return handleGetWebsiteVersions(context, sessionInfo);
             case "/api/admin/website/rollback":
                 return handleRollbackWebsiteConfig(context, session, sessionInfo);
+            case "/api/hosted-websites":
+                return handleGetHostedWebsites(context, sessionInfo);
+            case "/api/admin/hosted-websites/import":
+                return handleImportHostedWebsite(context, session, sessionInfo);
+            case "/api/admin/hosted-websites/update":
+                return handleUpdateHostedWebsite(context, session, sessionInfo);
+            case "/api/admin/hosted-websites/delete":
+                return handleDeleteHostedWebsite(context, session, sessionInfo);
             case "/api/duplicates":
                 return handleGetDuplicates(context, sessionInfo);
             case "/api/history/update":
@@ -840,6 +848,103 @@ public class ApiController {
         data.addProperty("currentSpeedBytesPerSec", BandwidthMonitor.getCurrentSpeedBytesPerSec());
 
         return NanoHTTPD.newFixedLengthResponse(Status.OK, "application/json", gson.toJson(createResponseJson(true, "Stats retrieved", data)));
+    }
+
+    private static Response handleGetHostedWebsites(Context context, SessionManager.SessionInfo sessionInfo) {
+        AppDatabase db = AppDatabase.getInstance(context);
+        List<com.pocketmedia.app.database.WebsiteEntity> sites = db.websiteDao().getAllWebsitesSync();
+        JsonObject data = new JsonObject();
+        data.add("websites", gson.toJsonTree(sites != null ? sites : Collections.emptyList()));
+        return NanoHTTPD.newFixedLengthResponse(Status.OK, "application/json", gson.toJson(createResponseJson(true, "Hosted websites retrieved", data)));
+    }
+
+    private static Response handleImportHostedWebsite(Context context, IHTTPSession session, SessionManager.SessionInfo sessionInfo) {
+        if (!RoleManager.ROLE_OWNER.equalsIgnoreCase(sessionInfo.user.role)) {
+            return NanoHTTPD.newFixedLengthResponse(Status.FORBIDDEN, "application/json", gson.toJson(createResponseJson(false, "Owner permission required", null)));
+        }
+        try {
+            Map<String, String> body = new HashMap<>();
+            session.parseBody(body);
+            String postData = body.get("postData");
+            JsonObject json = gson.fromJson(postData, JsonObject.class);
+
+            String name = json != null && json.has("name") ? json.get("name").getAsString().trim() : "New Website";
+            String slug = json != null && json.has("slug") ? json.get("slug").getAsString().trim().toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9_-]", "-") : "site-" + System.currentTimeMillis();
+            String description = json != null && json.has("description") ? json.get("description").getAsString() : "";
+            String rootTreeUri = json != null && json.has("rootTreeUri") ? json.get("rootTreeUri").getAsString() : null;
+            String managedPath = json != null && json.has("managedPath") ? json.get("managedPath").getAsString() : null;
+            String indexFile = json != null && json.has("indexFile") ? json.get("indexFile").getAsString().trim() : "index.html";
+            boolean isPublic = json != null && json.has("isPublic") && json.get("isPublic").getAsBoolean();
+            boolean spaFallback = json != null && json.has("spaFallback") && json.get("spaFallback").getAsBoolean();
+
+            if (slug.isEmpty()) slug = "site-" + System.currentTimeMillis();
+
+            long now = System.currentTimeMillis();
+            com.pocketmedia.app.database.WebsiteEntity website = new com.pocketmedia.app.database.WebsiteEntity(
+                    name, slug, description, rootTreeUri, managedPath, indexFile, true, isPublic, spaFallback, now, now, now
+            );
+
+            AppDatabase db = AppDatabase.getInstance(context);
+            long id = db.websiteDao().insert(website);
+            website.id = id;
+
+            JsonObject data = new JsonObject();
+            data.add("website", gson.toJsonTree(website));
+            return NanoHTTPD.newFixedLengthResponse(Status.OK, "application/json", gson.toJson(createResponseJson(true, "Website imported successfully", data)));
+        } catch (Exception e) {
+            return NanoHTTPD.newFixedLengthResponse(Status.BAD_REQUEST, "application/json", gson.toJson(createResponseJson(false, "Failed to import website: " + e.getMessage(), null)));
+        }
+    }
+
+    private static Response handleUpdateHostedWebsite(Context context, IHTTPSession session, SessionManager.SessionInfo sessionInfo) {
+        if (!RoleManager.ROLE_OWNER.equalsIgnoreCase(sessionInfo.user.role)) {
+            return NanoHTTPD.newFixedLengthResponse(Status.FORBIDDEN, "application/json", gson.toJson(createResponseJson(false, "Owner permission required", null)));
+        }
+        try {
+            Map<String, String> body = new HashMap<>();
+            session.parseBody(body);
+            String postData = body.get("postData");
+            JsonObject json = gson.fromJson(postData, JsonObject.class);
+
+            long id = json != null && json.has("id") ? json.get("id").getAsLong() : 0;
+            AppDatabase db = AppDatabase.getInstance(context);
+            com.pocketmedia.app.database.WebsiteEntity site = db.websiteDao().getByIdSync(id);
+            if (site == null) {
+                return NanoHTTPD.newFixedLengthResponse(Status.NOT_FOUND, "application/json", gson.toJson(createResponseJson(false, "Website not found", null)));
+            }
+
+            if (json.has("name")) site.name = json.get("name").getAsString();
+            if (json.has("description")) site.description = json.get("description").getAsString();
+            if (json.has("indexFile")) site.indexFile = json.get("indexFile").getAsString();
+            if (json.has("isEnabled")) site.isEnabled = json.get("isEnabled").getAsBoolean();
+            if (json.has("isPublic")) site.isPublic = json.get("isPublic").getAsBoolean();
+            if (json.has("spaFallback")) site.spaFallback = json.get("spaFallback").getAsBoolean();
+            site.updatedAt = System.currentTimeMillis();
+
+            db.websiteDao().update(site);
+            return NanoHTTPD.newFixedLengthResponse(Status.OK, "application/json", gson.toJson(createResponseJson(true, "Website updated", null)));
+        } catch (Exception e) {
+            return NanoHTTPD.newFixedLengthResponse(Status.BAD_REQUEST, "application/json", gson.toJson(createResponseJson(false, "Failed to update website: " + e.getMessage(), null)));
+        }
+    }
+
+    private static Response handleDeleteHostedWebsite(Context context, IHTTPSession session, SessionManager.SessionInfo sessionInfo) {
+        if (!RoleManager.ROLE_OWNER.equalsIgnoreCase(sessionInfo.user.role)) {
+            return NanoHTTPD.newFixedLengthResponse(Status.FORBIDDEN, "application/json", gson.toJson(createResponseJson(false, "Owner permission required", null)));
+        }
+        try {
+            Map<String, String> body = new HashMap<>();
+            session.parseBody(body);
+            String postData = body.get("postData");
+            JsonObject json = gson.fromJson(postData, JsonObject.class);
+
+            long id = json != null && json.has("id") ? json.get("id").getAsLong() : 0;
+            AppDatabase db = AppDatabase.getInstance(context);
+            db.websiteDao().deleteById(id);
+            return NanoHTTPD.newFixedLengthResponse(Status.OK, "application/json", gson.toJson(createResponseJson(true, "Website registration removed", null)));
+        } catch (Exception e) {
+            return NanoHTTPD.newFixedLengthResponse(Status.BAD_REQUEST, "application/json", gson.toJson(createResponseJson(false, "Failed to delete website: " + e.getMessage(), null)));
+        }
     }
 
     private static Response handleLogout(Context context, SessionManager.SessionInfo sessionInfo) {

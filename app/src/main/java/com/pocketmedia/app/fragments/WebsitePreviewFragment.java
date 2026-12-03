@@ -12,7 +12,6 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
-import android.widget.FrameLayout;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
@@ -47,14 +46,19 @@ public class WebsitePreviewFragment extends Fragment {
         setupWebView();
         setupControls();
 
-        ServerManager.getInstance(requireContext()).getIsRunning().observe(getViewLifecycleOwner(), isRunning -> {
+        ServerManager serverManager = ServerManager.getInstance(requireContext());
+        if (!Boolean.TRUE.equals(serverManager.getIsRunning().getValue())) {
+            serverManager.startServer();
+        }
+
+        serverManager.getIsRunning().observe(getViewLifecycleOwner(), isRunning -> {
             boolean active = Boolean.TRUE.equals(isRunning);
             if (active) {
                 binding.viewPreviewError.setVisibility(View.GONE);
                 loadWebsiteUrl();
             } else {
                 binding.viewPreviewError.setVisibility(View.VISIBLE);
-                binding.tvErrorDetails.setText("PocketMedia embedded server is currently stopped.");
+                binding.tvErrorDetails.setText("PocketMedia embedded server is starting...");
             }
         });
     }
@@ -67,6 +71,8 @@ public class WebsitePreviewFragment extends Fragment {
         webSettings.setLoadWithOverviewMode(true);
         webSettings.setBuiltInZoomControls(true);
         webSettings.setDisplayZoomControls(false);
+        webSettings.setAllowFileAccess(false);
+        webSettings.setAllowContentAccess(false);
 
         binding.webViewPreview.setWebViewClient(new WebViewClient() {
             @Override
@@ -89,6 +95,9 @@ public class WebsitePreviewFragment extends Fragment {
                 if (binding != null && request.isForMainFrame()) {
                     binding.progressPreviewLoading.setVisibility(View.GONE);
                     binding.viewPreviewError.setVisibility(View.VISIBLE);
+                    if (error != null) {
+                        binding.tvErrorDetails.setText("Error (" + error.getErrorCode() + "): " + error.getDescription());
+                    }
                 }
             }
         });
@@ -117,7 +126,13 @@ public class WebsitePreviewFragment extends Fragment {
             }
         });
 
-        binding.btnRetryPreview.setOnClickListener(v -> loadWebsiteUrl());
+        binding.btnRetryPreview.setOnClickListener(v -> {
+            ServerManager serverManager = ServerManager.getInstance(requireContext());
+            if (!Boolean.TRUE.equals(serverManager.getIsRunning().getValue())) {
+                serverManager.startServer();
+            }
+            loadWebsiteUrl();
+        });
 
         binding.btnEditInStudio.setOnClickListener(v -> {
             Navigation.findNavController(v).navigate(R.id.nav_website_studio);
@@ -137,12 +152,22 @@ public class WebsitePreviewFragment extends Fragment {
     }
 
     private void loadWebsiteUrl() {
-        String ip = LocalAddressManager.getLocalIpAddress(requireContext());
         int port = ServerConfig.getPort(requireContext());
+        String ip = LocalAddressManager.getLocalIpAddress(requireContext());
         activeUrl = "http://" + ip + ":" + port;
 
+        String webViewUrl = "http://127.0.0.1:" + port;
+
+        if (getArguments() != null && getArguments().containsKey("url")) {
+            String customUrl = getArguments().getString("url");
+            if (customUrl != null && !customUrl.trim().isEmpty()) {
+                activeUrl = customUrl;
+                webViewUrl = customUrl.replaceFirst("http://[0-9.]+:(" + port + ")", "http://127.0.0.1:$1");
+            }
+        }
+
         binding.tvPreviewUrl.setText(activeUrl);
-        binding.webViewPreview.loadUrl(activeUrl);
+        binding.webViewPreview.loadUrl(webViewUrl);
     }
 
     private void setDeviceMode(PreviewDeviceMode mode) {

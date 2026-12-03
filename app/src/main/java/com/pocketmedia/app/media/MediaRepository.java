@@ -73,23 +73,33 @@ public class MediaRepository {
             return 0;
         }
 
-        // Delete existing media entries for this folder before rescan
-        mediaDao.deleteByFolderId(folder.id);
-
+        // 1. Traverse directory and collect scanned media first WITHOUT deleting existing records
         List<MediaEntity> scannedMedia = new ArrayList<>();
-        traverseDocumentTree(context, rootDoc, "", folder.id, scannedMedia);
-
-        mediaDao.insertAll(scannedMedia);
-
-        long totalSize = 0;
-        for (MediaEntity m : scannedMedia) {
-            totalSize += m.size;
+        try {
+            traverseDocumentTree(context, rootDoc, "", folder.id, scannedMedia);
+        } catch (Exception e) {
+            e.printStackTrace();
+            return 0; // On failure, preserve existing valid records
         }
 
-        folder.fileCount = scannedMedia.size();
-        folder.totalSizeBytes = totalSize;
-        folder.lastScannedAt = System.currentTimeMillis();
-        folderDao.update(folder);
+        // 2. Commit transactionally: delete previous and insert new records atomically
+        final List<MediaEntity> finalScannedMedia = scannedMedia;
+        db.runInTransaction(() -> {
+            mediaDao.deleteByFolderId(folder.id);
+            if (!finalScannedMedia.isEmpty()) {
+                mediaDao.insertAll(finalScannedMedia);
+            }
+
+            long totalSize = 0;
+            for (MediaEntity m : finalScannedMedia) {
+                totalSize += m.size;
+            }
+
+            folder.fileCount = finalScannedMedia.size();
+            folder.totalSizeBytes = totalSize;
+            folder.lastScannedAt = System.currentTimeMillis();
+            folderDao.update(folder);
+        });
 
         return scannedMedia.size();
     }

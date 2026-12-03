@@ -8,6 +8,7 @@ import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -25,10 +26,13 @@ import com.pocketmedia.app.database.MediaEntity;
 import com.pocketmedia.app.database.UserEntity;
 import com.pocketmedia.app.databinding.FragmentMediaBinding;
 import com.pocketmedia.app.databinding.ItemMediaBinding;
+import com.pocketmedia.app.media.DownloadManagerEngine;
 import com.pocketmedia.app.viewmodel.MediaViewModel;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 public class MediaFragment extends Fragment {
 
@@ -36,9 +40,12 @@ public class MediaFragment extends Fragment {
     private MediaViewModel viewModel;
     private MediaAdapter adapter;
     private boolean isGridView = true;
+    private boolean isSelectionMode = false;
     private String currentCategory = "ALL";
     private String currentQuery = "";
     private List<MediaEntity> allMedia = new ArrayList<>();
+    private List<MediaEntity> currentFilteredMedia = new ArrayList<>();
+    private final Set<Long> selectedMediaIds = new HashSet<>();
     private AppDatabase db;
     private long ownerUserId = 1;
 
@@ -70,6 +77,38 @@ public class MediaFragment extends Fragment {
             setupLayoutManager();
         });
 
+        binding.btnSelectMode.setOnClickListener(v -> {
+            toggleSelectionMode(!isSelectionMode);
+        });
+
+        binding.btnSelectAll.setOnClickListener(v -> {
+            for (MediaEntity m : currentFilteredMedia) {
+                selectedMediaIds.add(m.id);
+            }
+            updateSelectionUI();
+            adapter.notifyDataSetChanged();
+        });
+
+        binding.btnClearSelection.setOnClickListener(v -> {
+            toggleSelectionMode(false);
+        });
+
+        binding.btnDownloadZip.setOnClickListener(v -> {
+            if (selectedMediaIds.isEmpty()) {
+                Toast.makeText(requireContext(), "No items selected", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            int enqueuedCount = 0;
+            for (MediaEntity m : currentFilteredMedia) {
+                if (selectedMediaIds.contains(m.id)) {
+                    DownloadManagerEngine.getInstance(requireContext()).enqueueDownload(ownerUserId, m, "LOCAL");
+                    enqueuedCount++;
+                }
+            }
+            Toast.makeText(requireContext(), "Enqueued " + enqueuedCount + " items for download", Toast.LENGTH_SHORT).show();
+            toggleSelectionMode(false);
+        });
+
         binding.chipGroupCategories.setOnCheckedStateChangeListener((group, checkedIds) -> {
             if (checkedIds.contains(binding.chipPhotos.getId())) {
                 currentCategory = "IMAGE";
@@ -99,6 +138,21 @@ public class MediaFragment extends Fragment {
             this.allMedia = media != null ? media : new ArrayList<>();
             filterMedia();
         });
+    }
+
+    private void toggleSelectionMode(boolean enable) {
+        this.isSelectionMode = enable;
+        if (!enable) {
+            selectedMediaIds.clear();
+        }
+        binding.layoutSelectionBar.setVisibility(enable ? View.VISIBLE : View.GONE);
+        binding.btnSelectMode.setText(enable ? "Cancel" : "Select");
+        updateSelectionUI();
+        adapter.notifyDataSetChanged();
+    }
+
+    private void updateSelectionUI() {
+        binding.tvSelectedCount.setText(selectedMediaIds.size() + " items selected");
     }
 
     private void setupLayoutManager() {
@@ -141,6 +195,7 @@ public class MediaFragment extends Fragment {
 
             if (getActivity() != null) {
                 getActivity().runOnUiThread(() -> {
+                    this.currentFilteredMedia = filtered;
                     adapter.setMediaList(filtered);
                     if (binding != null) {
                         binding.tvEmpty.setVisibility(filtered.isEmpty() ? View.VISIBLE : View.GONE);
@@ -181,16 +236,41 @@ public class MediaFragment extends Fragment {
                     .centerCrop()
                     .into(holder.binding.ivThumbnail);
 
+            boolean isSelected = selectedMediaIds.contains(item.id);
+            holder.binding.cbSelect.setVisibility(isSelectionMode ? View.VISIBLE : View.GONE);
+            holder.binding.cbSelect.setChecked(isSelected);
+
             holder.itemView.setOnClickListener(v -> {
-                if ("VIDEO".equals(item.mediaType)) {
-                    Intent intent = new Intent(requireContext(), VideoPlayerActivity.class);
-                    intent.putExtra(VideoPlayerActivity.EXTRA_MEDIA_ID, item.id);
-                    startActivity(intent);
+                if (isSelectionMode) {
+                    if (isSelected) {
+                        selectedMediaIds.remove(item.id);
+                    } else {
+                        selectedMediaIds.add(item.id);
+                    }
+                    updateSelectionUI();
+                    notifyItemChanged(position);
                 } else {
-                    Intent intent = new Intent(requireContext(), PhotoViewerActivity.class);
-                    intent.putExtra(PhotoViewerActivity.EXTRA_MEDIA_ID, item.id);
-                    startActivity(intent);
+                    if ("VIDEO".equals(item.mediaType)) {
+                        Intent intent = new Intent(requireContext(), VideoPlayerActivity.class);
+                        intent.putExtra(VideoPlayerActivity.EXTRA_MEDIA_ID, item.id);
+                        startActivity(intent);
+                    } else {
+                        Intent intent = new Intent(requireContext(), PhotoViewerActivity.class);
+                        intent.putExtra(PhotoViewerActivity.EXTRA_MEDIA_ID, item.id);
+                        startActivity(intent);
+                    }
                 }
+            });
+
+            holder.itemView.setOnLongClickListener(v -> {
+                if (!isSelectionMode) {
+                    toggleSelectionMode(true);
+                    selectedMediaIds.add(item.id);
+                    updateSelectionUI();
+                    notifyDataSetChanged();
+                    return true;
+                }
+                return false;
             });
         }
 
