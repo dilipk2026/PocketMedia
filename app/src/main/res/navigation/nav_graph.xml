@@ -74,4 +74,49 @@
         android:name="com.pocketmedia.app.fragments.WebsiteManagerFragment"
         android:label="Website Manager" />
 
+    <fragment
+        android:id="@+id/nav_storage_analyzer"
+        android:name="com.pocketmedia.app.fragments.StorageAnalyzerFragment"
+        android:label="Smart Storage Analyzer" />
+
+    <fragment
+        android:id="@+id/nav_diagnostics"
+        android:name="com.pocketmedia.app.fragments.DiagnosticsFragment"
+        android:label="Server Diagnostics" />
+
+    <fragment
+        android:id="@+id/nav_whats_new"
+        android:name="com.pocketmedia.app.fragments.WhatsNewFragment"
+        android:label="What's New in 2.0" />
+
+    <fragment
+        android:id="@+id/nav_media_hub"
+        android:name="com.pocketmedia.app.fragments.MediaServerHubFragment"
+        android:label="Media Server Hub" />
+
+    <fragment
+        android:id="@+id/nav_website_hub"
+        android:name="com.pocketmedia.app.fragments.WebsiteHostingHubFragment"
+        android:label="Website Hosting Hub" />
+
+    <fragment
+        android:id="@+id/nav_storage_downloads_hub"
+        android:name="com.pocketmedia.app.fragments.StorageDownloadsHubFragment"
+        android:label="Storage &amp; Downloads Hub" />
+
+    <fragment
+        android:id="@+id/nav_security_hub"
+        android:name="com.pocketmedia.app.fragments.SecuritySystemHubFragment"
+        android:label="Security &amp; System Hub" />
+
+    <fragment
+        android:id="@+id/nav_playlists"
+        android:name="com.pocketmedia.app.fragments.PlaylistsFragment"
+        android:label="Smart Media Playlists" />
+
+    <fragment
+        android:id="@+id/nav_web_code_editor"
+        android:name="com.pocketmedia.app.fragments.WebCodeEditorFragment"
+        android:label="In-App Web Code Editor" />
+
 </navigation>

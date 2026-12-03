@@ -5,6 +5,14 @@
     <color name="primary_variant">#4F46E5</color>
     <color name="accent_purple">#8B5CF6</color>
 
+    <!-- Curated Accent Options -->
+    <color name="accent_indigo">#6366F1</color>
+    <color name="accent_violet">#8B5CF6</color>
+    <color name="accent_emerald">#10B981</color>
+    <color name="accent_rose">#F43F5E</color>
+    <color name="accent_amber">#F59E0B</color>
+    <color name="accent_sky">#0284C7</color>
+
     <!-- Neutral & Surfaces - Dark Theme -->
     <color name="bg_primary_dark">#0F172A</color>
     <color name="bg_secondary_dark">#1E293B</color>

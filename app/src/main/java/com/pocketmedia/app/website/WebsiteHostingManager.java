@@ -17,9 +17,54 @@ import fi.iki.elonen.NanoHTTPD.Response.Status;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.InputStream;
+import java.util.List;
 import java.util.Locale;
 
 public class WebsiteHostingManager {
+
+    public static Response serveWebsitePortal(Context context, IHTTPSession session) {
+        AppDatabase db = AppDatabase.getInstance(context);
+        List<WebsiteEntity> sites = db.websiteDao().getEnabledWebsitesSync();
+
+        if (sites == null || sites.isEmpty()) {
+            String html = "<html><head><title>PocketMedia Website Portal</title>" +
+                    "<meta name='viewport' content='width=device-width, initial-scale=1.0'>" +
+                    "<style>body{font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;background:#0f172a;color:#f8fafc;padding:32px;text-align:center;}" +
+                    ".card{background:#1e293b;max-width:500px;margin:40px auto;padding:32px;border-radius:16px;box-shadow:0 10px 25px rgba(0,0,0,0.5);}" +
+                    "h1{color:#6366f1;margin-bottom:8px;}p{color:#94a3b8;font-size:15px;line-height:1.6;}</style></head>" +
+                    "<body><div class='card'><h1>🌐 PocketMedia Web Hosting</h1>" +
+                    "<p>No active local websites are hosted yet.</p>" +
+                    "<p>Open the <b>PocketMedia App</b> on your Android device and tap <b>+ Host Website</b> to select your website folder.</p></div></body></html>";
+            return NanoHTTPD.newFixedLengthResponse(Status.OK, "text/html; charset=utf-8", html);
+        }
+
+        if (sites.size() == 1) {
+            String slug = sites.get(0).slug;
+            Response redirect = NanoHTTPD.newFixedLengthResponse(Status.REDIRECT, "text/html", "Redirecting...");
+            redirect.addHeader("Location", "/sites/" + slug + "/");
+            return redirect;
+        }
+
+        StringBuilder sb = new StringBuilder();
+        sb.append("<html><head><title>PocketMedia Hosted Websites</title>")
+                .append("<meta name='viewport' content='width=device-width, initial-scale=1.0'>")
+                .append("<style>body{font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;background:#0f172a;color:#f8fafc;padding:24px;}")
+                .append(".container{max-width:700px;margin:0 auto;}.header{margin-bottom:24px;}h1{color:#6366f1;margin:0 0 8px 0;}")
+                .append(".site-card{background:#1e293b;border-radius:12px;padding:20px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;}")
+                .append(".site-title{font-size:18px;font-weight:bold;color:#f8fafc;text-decoration:none;}.site-desc{color:#94a3b8;font-size:13px;margin-top:4px;}")
+                .append(".btn{background:#6366f1;color:#fff;padding:8px 16px;border-radius:8px;text-decoration:none;font-size:14px;font-weight:bold;}</style></head><body>")
+                .append("<div class='container'><div class='header'><h1>🌐 PocketMedia Hosted Sites</h1><p style='color:#94a3b8'>Select a website to visit on your local network:</p></div>");
+
+        for (WebsiteEntity site : sites) {
+            sb.append("<div class='site-card'><div>")
+                    .append("<a href='/sites/").append(site.slug).append("/' class='site-title'>").append(sanitizeHtml(site.name)).append("</a>")
+                    .append("<div class='site-desc'>").append(sanitizeHtml(site.description != null ? site.description : "/sites/" + site.slug + "/")).append("</div>")
+                    .append("</div><a href='/sites/").append(site.slug).append("/' class='btn'>Open Site &rarr;</a></div>");
+        }
+
+        sb.append("</div></body></html>");
+        return NanoHTTPD.newFixedLengthResponse(Status.OK, "text/html; charset=utf-8", sb.toString());
+    }
 
     public static Response serveHostedWebsite(Context context, IHTTPSession session, SessionManager.SessionInfo sessionInfo) {
         String uri = session.getUri();

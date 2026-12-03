@@ -4,27 +4,29 @@ All notable changes to the PocketMedia platform across development phases are do
 
 ---
 
-## [2.0.0] - 2026-12-01
+## [1.0.0] - 2026-12-03
 
 ### Added
-- **PBKDF2 Admin Security:** PBKDF2-HMAC-SHA-256 password hashing with 10,000 iterations and 16-byte random salt. Dual-persisted in Room DB and SharedPreferences.
-- **Smart Media Gallery:** Photo & Video grid/list views, categories (Photos, Videos, Favorites, History, Duplicates, Smart Albums), search, and Material 3 filter chips.
-- **Full-Screen Photo Viewer ([PhotoViewerActivity.java](file:///C:/Users/dilip/AndroidStudioProjects/PocketMedia/app/src/main/java/com/pocketmedia/app/activities/PhotoViewerActivity.java)):** Touch zoom, pan, swipe navigation, image dimensions overlay, and Sharesheet integration.
-- **AndroidX Media3 ExoPlayer Video Player ([VideoPlayerActivity.java](file:///C:/Users/dilip/AndroidStudioProjects/PocketMedia/app/src/main/java/com/pocketmedia/app/activities/VideoPlayerActivity.java)):** Playback speed selector (`0.5x`–`2.0x`), Picture-in-Picture (PiP), and automatic position resume (`PlaybackHistoryEntity`).
-- **Download Manager Engine ([DownloadManagerEngine.java](file:///C:/Users/dilip/AndroidStudioProjects/PocketMedia/app/src/main/java/com/pocketmedia/app/media/DownloadManagerEngine.java)):** Resumable downloads with HTTP Range support (`Range: bytes=start-`), `.tmp` file writing, speed & ETA tracking, and FileProvider opening/sharing.
-- **Bulk ZIP Archive Generator ([ZipEngine.java](file:///C:/Users/dilip/AndroidStudioProjects/PocketMedia/app/src/main/java/com/pocketmedia/app/media/ZipEngine.java)):** Multi-select ZIP package creator with anti-ZIP Slip path sanitization.
-- **Security Center & Real-Time Device Blocking ([SecurityFragment.java](file:///C:/Users/dilip/AndroidStudioProjects/PocketMedia/app/src/main/java/com/pocketmedia/app/fragments/SecurityFragment.java), [DevicesFragment.java](file:///C:/Users/dilip/AndroidStudioProjects/PocketMedia/app/src/main/java/com/pocketmedia/app/fragments/DevicesFragment.java)):** Live security audit feed, active session revocation, and instant device blocking with real-time UI status updates (`BLOCKED` red / `ACTIVE` green).
-- **Server Link Sharing & Pure Java Local QR Generator ([ServerSharingFragment.java](file:///C:/Users/dilip/AndroidStudioProjects/PocketMedia/app/src/main/java/com/pocketmedia/app/fragments/ServerSharingFragment.java)):** Shares active server URL via native Sharesheet, generates 512x512 local QR Bitmaps without cloud services, and saves/shares QR images via FileProvider.
-- **Backup, Restore & Diagnostics Center ([BackupManager.java](file:///C:/Users/dilip/AndroidStudioProjects/PocketMedia/app/src/main/java/com/pocketmedia/app/media/BackupManager.java), [BackupFragment.java](file:///C:/Users/dilip/AndroidStudioProjects/PocketMedia/app/src/main/java/com/pocketmedia/app/fragments/BackupFragment.java)):** Export JSON system backup with SHA-256 checksum verification, safe restore engine, Media Index Repair, and Storage Cleanup tools.
-- **Website Studio & Live Customizer ([WebsiteStudioFragment.java](file:///C:/Users/dilip/AndroidStudioProjects/PocketMedia/app/src/main/java/com/pocketmedia/app/fragments/WebsiteStudioFragment.java)):** Visual theme presets (`Modern Dark`, `PocketMedia Classic`, `Minimal Light`, `Glass Style`, `Premium Gallery`, `Midnight`, `Ocean`), gallery layout selector, atomic versioning with rollback.
-- **In-App Website Preview ([WebsitePreviewFragment.java](file:///C:/Users/dilip/AndroidStudioProjects/PocketMedia/app/src/main/java/com/pocketmedia/app/fragments/WebsitePreviewFragment.java)):** Real-time embedded WebView site preview with device mode viewports (Mobile 375dp, Tablet 768dp, Desktop, Fullscreen).
+- **Version 1.0.0 Release:** Official production release of PocketMedia 2.5 platform (Version Code 1).
+- **Four Dedicated Primary Section Hubs:**
+  - **Media Server Hub (`MediaServerHubFragment`):** Streaming, photo/video gallery, playlists, and Port 8080 controls.
+  - **Website Hosting Hub (`WebsiteHostingHubFragment`):** Local web hosting, site templates, domain slugs, in-app web editor, and Port 8081 controls.
+  - **Storage & Downloads Hub (`StorageDownloadsHubFragment`):** Integrated disk analyzer, active download manager, and cache cleaner.
+  - **Security & System Hub (`SecuritySystemHubFragment`):** PBKDF2 password setup, active device sessions, security audit logs, health diagnostics, and system backup/restore.
+- **In-App Web Code Editor (`WebCodeEditorFragment.java`):** Surgical editing of hosted static site files (`index.html`, `style.css`, `app.js`) directly inside the app with instant save & live preview reload.
+- **Smart Media Playlists (`PlaylistEntity.java`, `PlaylistDao.java`, `PlaylistManager.java`):** Custom media collections combining photos and videos across folders without file duplication.
+- **Room Database v7 Migration:** Added `media_playlists` table with safe migration `MIGRATION_6_7`.
+- **Theme-Aware Brand Logos:** Vector logos (`drawable/ic_app_logo.xml` for light mode, `drawable-night/ic_app_logo.xml` for dark mode, `ic_pocketmedia_logo_horizontal.xml`).
+- **ZXing QR Code Generator & Decoder:** Standards-compliant QR barcode encoding and programmatic decoding verification (`decodeQrCode`).
+- **Smart Storage Analyzer (`StorageAnalyzerFragment.java`):** Real-time disk space breakdown via `StatFs`.
+- **Photo Slideshow Mode:** Auto-advancing photo viewer slideshow mode with play/pause controls.
+- **Server Diagnostics Center (`DiagnosticsFragment.java`):** Health diagnostic checks for Media Server (8080), Website Server (8081), Wi-Fi/LAN IPv4, Room DB, and SAF grants.
 
 ### Changed
-- Upgraded Room Database schema to v5 with 16 synchronized entities.
-- Redesigned Android UI with Material 3 design system, Day/Night theme switcher, and modern vector branding logo ([ic_app_logo_large.xml](file:///C:/Users/dilip/AndroidStudioProjects/PocketMedia/app/src/main/res/drawable/ic_app_logo_large.xml)).
-- Expanded media format mapping to support `.heic`, `.heif`, `.svg`, `.tiff`, `.flv`, `.wmv`, `.3gp`, `.m4v`, `.ts`, `.ogv`, `.mpg` formats.
+- Separated embedded server architecture into two independent managers: `MediaServerManager` (Port 8080) and `WebsiteServerManager` (Port 8081).
+- Enabled Cleartext HTTP traffic (`android:usesCleartextTraffic="true"`) in `AndroidManifest.xml` for in-app WebView live previews.
+- Enabled Write-Ahead Logging (WAL) in Room Database (`AppDatabase.java`) for concurrent read/write execution.
 
 ### Fixed
-- Fixed Room database main-thread access crashes (`IllegalStateException`) by offloading all Room queries to `AppDatabase.databaseWriteExecutor`.
-- Fixed foreign key constraint failure in `PlaybackHistoryDao.insertOrUpdate` by adding pre-insertion database record existence validation.
-- Fixed `InputMethodManager: invalidateInput` soft keyboard invalidation loops by setting `android:windowSoftInputMode="adjustPan|stateUnchanged"`.
+- Fixed Room `RoomTrackingLiveData` database compute crashes by enabling WAL mode and throttling download progress updates.
+- Fixed in-app WebView preview loopback routing for internal previews (`http://127.0.0.1:8081/sites/<slug>/`).

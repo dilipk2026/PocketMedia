@@ -1,18 +1,15 @@
 package com.pocketmedia.app.fragments;
 
-import android.content.ClipData;
-import android.content.ClipboardManager;
-import android.content.Context;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
+import androidx.navigation.Navigation;
 
 import com.pocketmedia.app.R;
 import com.pocketmedia.app.databinding.FragmentDashboardBinding;
@@ -35,23 +32,45 @@ public class DashboardFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
         viewModel = new ViewModelProvider(this).get(DashboardViewModel.class);
 
-        viewModel.isServerRunning().observe(getViewLifecycleOwner(), isRunning -> {
-            if (isRunning) {
-                binding.tvServerStatus.setText("Server Running");
-                binding.btnToggleServer.setText("Stop Server");
-                binding.viewStatusDot.setBackgroundResource(R.drawable.bg_status_active);
+        // Section A: Media Server Observers
+        viewModel.isMediaServerRunning().observe(getViewLifecycleOwner(), isRunning -> {
+            if (Boolean.TRUE.equals(isRunning)) {
+                binding.tvMediaServerStatus.setText("Media Running");
+                binding.btnToggleMediaServer.setText("Stop Media Server");
+                binding.viewMediaStatusDot.setBackgroundResource(R.drawable.bg_status_active);
             } else {
-                binding.tvServerStatus.setText("Server Stopped");
-                binding.btnToggleServer.setText("Start Server");
-                binding.viewStatusDot.setBackgroundResource(R.drawable.bg_status_stopped);
+                binding.tvMediaServerStatus.setText("Media Stopped");
+                binding.btnToggleMediaServer.setText("Start Media Server");
+                binding.viewMediaStatusDot.setBackgroundResource(R.drawable.bg_status_stopped);
             }
         });
 
-        viewModel.getServerUrl().observe(getViewLifecycleOwner(), url -> {
+        viewModel.getMediaServerUrl().observe(getViewLifecycleOwner(), url -> {
             if (url != null && !url.isEmpty()) {
-                binding.tvServerUrl.setText(url);
+                binding.tvMediaServerUrl.setText(url);
             } else {
-                binding.tvServerUrl.setText("http://127.0.0.1:8080");
+                binding.tvMediaServerUrl.setText("http://127.0.0.1:8080");
+            }
+        });
+
+        // Section B: Website Server Observers
+        viewModel.isWebsiteServerRunning().observe(getViewLifecycleOwner(), isRunning -> {
+            if (Boolean.TRUE.equals(isRunning)) {
+                binding.tvWebsiteServerStatus.setText("Hosting Active");
+                binding.btnToggleWebsiteServer.setText("Stop Web Server");
+                binding.viewWebsiteStatusDot.setBackgroundResource(R.drawable.bg_status_active);
+            } else {
+                binding.tvWebsiteServerStatus.setText("Hosting Stopped");
+                binding.btnToggleWebsiteServer.setText("Start Web Server");
+                binding.viewWebsiteStatusDot.setBackgroundResource(R.drawable.bg_status_stopped);
+            }
+        });
+
+        viewModel.getWebsiteServerUrl().observe(getViewLifecycleOwner(), url -> {
+            if (url != null && !url.isEmpty()) {
+                binding.tvWebsiteServerUrl.setText(url);
+            } else {
+                binding.tvWebsiteServerUrl.setText("http://127.0.0.1:8081");
             }
         });
 
@@ -75,32 +94,54 @@ public class DashboardFragment extends Fragment {
         viewModel.getDeviceCount().observe(getViewLifecycleOwner(), count ->
                 binding.tvCountDevices.setText(String.valueOf(count != null ? count : 0)));
 
-        binding.btnToggleServer.setOnClickListener(v -> {
-            Boolean running = viewModel.isServerRunning().getValue();
+        // Server Toggles
+        binding.btnToggleMediaServer.setOnClickListener(v -> {
+            Boolean running = viewModel.isMediaServerRunning().getValue();
             if (Boolean.TRUE.equals(running)) {
-                viewModel.stopServer();
+                viewModel.stopMediaServer();
             } else {
-                viewModel.startServer();
+                viewModel.startMediaServer();
             }
         });
 
-        binding.btnCopyUrl.setOnClickListener(v -> {
-            String url = binding.tvServerUrl.getText().toString();
-            ClipboardManager clipboard = (ClipboardManager) requireContext().getSystemService(Context.CLIPBOARD_SERVICE);
-            ClipData clip = ClipData.newPlainText("PocketMedia URL", url);
-            if (clipboard != null) {
-                clipboard.setPrimaryClip(clip);
-                Toast.makeText(requireContext(), "URL copied to clipboard", Toast.LENGTH_SHORT).show();
+        binding.btnToggleWebsiteServer.setOnClickListener(v -> {
+            Boolean running = viewModel.isWebsiteServerRunning().getValue();
+            if (Boolean.TRUE.equals(running)) {
+                viewModel.stopWebsiteServer();
+            } else {
+                viewModel.startWebsiteServer();
             }
+        });
+
+        // Navigation Buttons
+        binding.btnOpenMediaGallery.setOnClickListener(v -> {
+            Navigation.findNavController(v).navigate(R.id.nav_media);
+        });
+
+        binding.btnOpenWebsitePlatform.setOnClickListener(v -> {
+            Navigation.findNavController(v).navigate(R.id.nav_website_hosting);
+        });
+
+        binding.btnWhatsNew.setOnClickListener(v -> {
+            Navigation.findNavController(v).navigate(R.id.nav_whats_new);
+        });
+
+        binding.btnStorageAnalyzer.setOnClickListener(v -> {
+            Navigation.findNavController(v).navigate(R.id.nav_storage_analyzer);
+        });
+
+        binding.btnDiagnostics.setOnClickListener(v -> {
+            Navigation.findNavController(v).navigate(R.id.nav_diagnostics);
         });
 
         binding.btnExitApp.setOnClickListener(v -> {
             new androidx.appcompat.app.AlertDialog.Builder(requireContext())
                     .setTitle("Exit PocketMedia")
-                    .setMessage("Are you sure you want to exit? This will stop the local server and close the app.")
-                    .setPositiveButton("Exit & Stop Server", (dialog, which) -> {
-                        com.pocketmedia.app.audit.ActivityLogManager.logEvent(requireContext(), "APP_EXITED", 0, "Host Phone", "127.0.0.1", "APP_LIFECYCLE", "SUCCESS", "Owner exited app and stopped server");
-                        viewModel.stopServer();
+                    .setMessage("Are you sure you want to exit? This will stop active local servers and close the app.")
+                    .setPositiveButton("Exit & Stop Servers", (dialog, which) -> {
+                        com.pocketmedia.app.audit.ActivityLogManager.logEvent(requireContext(), "APP_EXITED", 0, "Host Phone", "127.0.0.1", "APP_LIFECYCLE", "SUCCESS", "Owner exited app and stopped servers");
+                        viewModel.stopMediaServer();
+                        viewModel.stopWebsiteServer();
                         requireActivity().finishAndRemoveTask();
                     })
                     .setNegativeButton("Cancel", null)

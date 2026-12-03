@@ -54,7 +54,7 @@ public class ServerService extends Service {
         try {
             mediaServer = new MediaServer(this, port);
             mediaServer.start();
-            ServerManager.getInstance(this).onServerStarted(port);
+            MediaServerManager.getInstance(this).onServerStarted(port);
 
             Notification notification = buildNotification(port);
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -64,7 +64,7 @@ public class ServerService extends Service {
             }
         } catch (Exception e) {
             e.printStackTrace();
-            ServerManager.getInstance(this).onServerStopped();
+            MediaServerManager.getInstance(this).onServerStopped();
             stopSelf();
         }
     }
@@ -78,7 +78,7 @@ public class ServerService extends Service {
             }
             mediaServer = null;
         }
-        ServerManager.getInstance(this).onServerStopped();
+        MediaServerManager.getInstance(this).onServerStopped();
         stopForeground(true);
     }
 

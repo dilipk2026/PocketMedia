@@ -3,6 +3,8 @@ package com.pocketmedia.app.activities;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.View;
 import android.widget.Toast;
 
@@ -28,6 +30,11 @@ public class PhotoViewerActivity extends AppCompatActivity {
     private int currentIndex = 0;
     private boolean isFavorite = false;
     private long ownerUserId = 1;
+
+    private boolean isSlideshowActive = false;
+    private final Handler slideshowHandler = new Handler(Looper.getMainLooper());
+    private Runnable slideshowRunnable;
+    private final int slideshowIntervalMs = 3000;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -65,6 +72,7 @@ public class PhotoViewerActivity extends AppCompatActivity {
 
         binding.btnPrev.setOnClickListener(v -> navigatePhoto(-1));
         binding.btnNext.setOnClickListener(v -> navigatePhoto(1));
+        binding.btnSlideshow.setOnClickListener(v -> toggleSlideshow());
         binding.btnFavorite.setOnClickListener(v -> toggleFavorite());
         binding.btnShare.setOnClickListener(v -> shareCurrentPhoto());
     }
@@ -102,6 +110,39 @@ public class PhotoViewerActivity extends AppCompatActivity {
         if (currentIndex < 0) currentIndex = mediaList.size() - 1;
         if (currentIndex >= mediaList.size()) currentIndex = 0;
         loadCurrentPhoto();
+    }
+
+    private void toggleSlideshow() {
+        if (isSlideshowActive) {
+            stopSlideshow();
+        } else {
+            startSlideshow();
+        }
+    }
+
+    private void startSlideshow() {
+        isSlideshowActive = true;
+        binding.btnSlideshow.setImageResource(android.R.drawable.ic_media_pause);
+        Toast.makeText(this, "Slideshow Started (3s interval)", Toast.LENGTH_SHORT).show();
+        slideshowRunnable = new Runnable() {
+            @Override
+            public void run() {
+                if (isSlideshowActive) {
+                    navigatePhoto(1);
+                    slideshowHandler.postDelayed(this, slideshowIntervalMs);
+                }
+            }
+        };
+        slideshowHandler.postDelayed(slideshowRunnable, slideshowIntervalMs);
+    }
+
+    private void stopSlideshow() {
+        isSlideshowActive = false;
+        binding.btnSlideshow.setImageResource(android.R.drawable.ic_media_play);
+        if (slideshowRunnable != null) {
+            slideshowHandler.removeCallbacks(slideshowRunnable);
+            slideshowRunnable = null;
+        }
     }
 
     private void checkFavoriteStatus(long mediaId) {
@@ -153,5 +194,17 @@ public class PhotoViewerActivity extends AppCompatActivity {
         final String[] units = new String[]{"B", "KB", "MB", "GB"};
         int digitGroups = (int) (Math.log10(bytes) / Math.log10(1024));
         return String.format("%.1f %s", bytes / Math.pow(1024, digitGroups), units[digitGroups]);
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        stopSlideshow();
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        stopSlideshow();
     }
 }

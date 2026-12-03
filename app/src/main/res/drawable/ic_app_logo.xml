@@ -3,11 +3,11 @@
     android:height="48dp"
     android:viewportWidth="48"
     android:viewportHeight="48">
-    <!-- Outer Glow Circle -->
+    <!-- Outer Glow Circle (Light Background Friendly) -->
     <path
         android:fillColor="#1E1B4B"
         android:pathData="M24,2A22,22 0,1 0,24 46A22,22 0,1 0,24 2Z" />
-    <!-- Rounded Phone Frame -->
+    <!-- Rounded Device Frame -->
     <path
         android:fillColor="#6366F1"
         android:pathData="M31,8H17C14.8,8 13,9.8 13,12V36C13,38.2 14.8,40 17,40H31C33.2,40 35,38.2 35,36V12C35,9.8 33.2,8 31,8ZM33,34H15V14H33V34Z" />
@@ -19,7 +19,7 @@
     <path
         android:fillColor="#10B981"
         android:pathData="M21,19V29L29,24Z" />
-    <!-- Cloud Broadcast Accent -->
+    <!-- Broadcast Waves -->
     <path
         android:fillColor="#8B5CF6"
         android:pathData="M24,4C13,4 4,13 4,24H7C7,14.6 14.6,7 24,7V4Z" />

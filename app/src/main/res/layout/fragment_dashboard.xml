@@ -43,16 +43,14 @@
                 android:textColor="#ef4444" />
         </LinearLayout>
 
-        <!-- Server Status Card -->
+        <!-- SECTION A: MEDIA SERVER CARD -->
         <com.google.android.material.card.MaterialCardView
-            android:id="@+id/card_server_status"
+            android:id="@+id/card_media_server"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="16dp"
             app:cardCornerRadius="16dp"
-            app:cardElevation="4dp"
-            app:strokeWidth="1dp"
-            app:strokeColor="?attr/colorOutline">
+            app:cardElevation="3dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -66,56 +64,193 @@
                     android:orientation="horizontal"
                     android:gravity="center_vertical">
 
+                    <ImageView
+                        android:layout_width="28dp"
+                        android:layout_height="28dp"
+                        android:contentDescription="Media Server"
+                        android:src="@drawable/ic_photo" />
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:layout_marginStart="10dp"
+                        android:text="SECTION A: MEDIA SERVER (Port 8080)"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
                     <View
-                        android:id="@+id/view_status_dot"
-                        android:layout_width="12dp"
-                        android:layout_height="12dp"
-                        android:layout_marginEnd="10dp"
+                        android:id="@+id/view_media_status_dot"
+                        android:layout_width="10dp"
+                        android:layout_height="10dp"
+                        android:layout_marginEnd="6dp"
                         android:background="@drawable/bg_status_stopped" />
 
                     <TextView
-                        android:id="@+id/tv_server_status"
+                        android:id="@+id/tv_media_server_status"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Server Stopped"
-                        android:textSize="20sp"
+                        android:text="Stopped"
+                        android:textSize="13sp"
                         android:textStyle="bold" />
                 </LinearLayout>
 
                 <TextView
-                    android:id="@+id/tv_server_url"
+                    android:id="@+id/tv_media_server_url"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
+                    android:layout_marginTop="8dp"
                     android:text="http://127.0.0.1:8080"
-                    android:textColor="?attr/colorSecondary"
-                    android:textSize="16sp"
+                    android:textColor="?attr/colorPrimary"
+                    android:textSize="14sp"
                     android:textStyle="bold" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
+                    android:layout_marginTop="12dp"
                     android:orientation="horizontal">
 
                     <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_toggle_server"
+                        android:id="@+id/btn_toggle_media_server"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="Start Server" />
+                        android:text="Start Media Server" />
 
                     <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_copy_url"
+                        android:id="@+id/btn_open_media_gallery"
                         style="@style/Widget.Material3.Button.OutlinedButton"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="8dp"
-                        app:icon="@drawable/ic_copy"
-                        android:text="Copy URL" />
+                        android:text="Open Gallery" />
                 </LinearLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
+
+        <!-- SECTION B: WEBSITE HOSTING CARD -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/card_website_server"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp"
+            app:cardCornerRadius="16dp"
+            app:cardElevation="3dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="20dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
+
+                    <ImageView
+                        android:layout_width="28dp"
+                        android:layout_height="28dp"
+                        android:contentDescription="Website Hosting"
+                        android:src="@drawable/ic_folder" />
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:layout_marginStart="10dp"
+                        android:text="SECTION B: WEBSITE HOSTING (Port 8081)"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <View
+                        android:id="@+id/view_website_status_dot"
+                        android:layout_width="10dp"
+                        android:layout_height="10dp"
+                        android:layout_marginEnd="6dp"
+                        android:background="@drawable/bg_status_stopped" />
+
+                    <TextView
+                        android:id="@+id/tv_website_server_status"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Stopped"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tv_website_server_url"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="http://127.0.0.1:8081"
+                    android:textColor="?attr/colorPrimary"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_toggle_website_server"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Start Web Server" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_open_website_platform"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:text="Hosting Dashboard" />
+                </LinearLayout>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Smart Tools Row -->
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_whats_new"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="8dp"
+                    android:text="✨ What's New 2.0" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_storage_analyzer"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="8dp"
+                    android:text="📊 Storage Analyzer" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_diagnostics"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="🩺 Diagnostics" />
+            </LinearLayout>
+        </HorizontalScrollView>
 
         <!-- Admin Password Security Status Card -->
         <com.google.android.material.card.MaterialCardView

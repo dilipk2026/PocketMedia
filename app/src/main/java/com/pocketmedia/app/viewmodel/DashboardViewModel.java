@@ -9,11 +9,13 @@ import androidx.lifecycle.MutableLiveData;
 
 import com.pocketmedia.app.database.AppDatabase;
 import com.pocketmedia.app.security.AuthManager;
-import com.pocketmedia.app.server.ServerManager;
+import com.pocketmedia.app.server.MediaServerManager;
+import com.pocketmedia.app.server.WebsiteServerManager;
 
 public class DashboardViewModel extends AndroidViewModel {
 
-    private final ServerManager serverManager;
+    private final MediaServerManager mediaServerManager;
+    private final WebsiteServerManager websiteServerManager;
     private final AppDatabase database;
     private final MutableLiveData<Boolean> hasOwnerPassword = new MutableLiveData<>(false);
 
@@ -25,7 +27,8 @@ public class DashboardViewModel extends AndroidViewModel {
 
     public DashboardViewModel(@NonNull Application application) {
         super(application);
-        serverManager = ServerManager.getInstance(application);
+        mediaServerManager = MediaServerManager.getInstance(application);
+        websiteServerManager = WebsiteServerManager.getInstance(application);
         database = AppDatabase.getInstance(application);
 
         photoCount = database.mediaDao().getImageCountLiveData();
@@ -35,10 +38,27 @@ public class DashboardViewModel extends AndroidViewModel {
         blockedUserCount = database.userDao().getBlockedUserCount();
     }
 
-    public LiveData<Boolean> isServerRunning() { return serverManager.getIsRunning(); }
-    public LiveData<String> getServerUrl() { return serverManager.getServerUrl(); }
-    public LiveData<String> getServerIp() { return serverManager.getServerIp(); }
-    public LiveData<Integer> getServerPort() { return serverManager.getServerPort(); }
+    // Media Server Controls
+    public LiveData<Boolean> isMediaServerRunning() { return mediaServerManager.getIsRunning(); }
+    public LiveData<String> getMediaServerUrl() { return mediaServerManager.getServerUrl(); }
+    public LiveData<Integer> getMediaServerPort() { return mediaServerManager.getServerPort(); }
+
+    public void startMediaServer() { mediaServerManager.startServer(); }
+    public void stopMediaServer() { mediaServerManager.stopServer(); }
+
+    // Website Server Controls
+    public LiveData<Boolean> isWebsiteServerRunning() { return websiteServerManager.getIsRunning(); }
+    public LiveData<String> getWebsiteServerUrl() { return websiteServerManager.getServerUrl(); }
+    public LiveData<Integer> getWebsiteServerPort() { return websiteServerManager.getServerPort(); }
+
+    public void startWebsiteServer() { websiteServerManager.startServer(); }
+    public void stopWebsiteServer() { websiteServerManager.stopServer(); }
+
+    // Legacy delegates for backwards compatibility
+    public LiveData<Boolean> isServerRunning() { return isMediaServerRunning(); }
+    public LiveData<String> getServerUrl() { return getMediaServerUrl(); }
+    public void startServer() { startMediaServer(); }
+    public void stopServer() { stopMediaServer(); }
 
     public LiveData<Integer> getPhotoCount() { return photoCount; }
     public LiveData<Integer> getVideoCount() { return videoCount; }
@@ -54,8 +74,4 @@ public class DashboardViewModel extends AndroidViewModel {
             hasOwnerPassword.postValue(hasPass);
         });
     }
-
-    public void startServer() { serverManager.startServer(); }
-    public void stopServer() { serverManager.stopServer(); }
-    public void restartServer() { serverManager.restartServer(); }
 }

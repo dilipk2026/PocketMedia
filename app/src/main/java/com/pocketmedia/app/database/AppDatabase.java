@@ -30,9 +30,10 @@ import java.util.concurrent.Executors;
         WebsiteConfigEntity.class,
         CustomAlbumEntity.class,
         AlbumMediaEntity.class,
-        WebsiteEntity.class
+        WebsiteEntity.class,
+        PlaylistEntity.class
     },
-    version = 6,
+    version = 7,
     exportSchema = false
 )
 public abstract class AppDatabase extends RoomDatabase {
@@ -57,6 +58,7 @@ public abstract class AppDatabase extends RoomDatabase {
     public abstract WebsiteConfigDao websiteConfigDao();
     public abstract CustomAlbumDao customAlbumDao();
     public abstract WebsiteDao websiteDao();
+    public abstract PlaylistDao playlistDao();
 
     public static final Migration MIGRATION_5_6 = new Migration(5, 6) {
         @Override
@@ -80,6 +82,21 @@ public abstract class AppDatabase extends RoomDatabase {
         }
     };
 
+    public static final Migration MIGRATION_6_7 = new Migration(6, 7) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase db) {
+            db.execSQL("CREATE TABLE IF NOT EXISTS `media_playlists` (" +
+                    "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "`name` TEXT NOT NULL, " +
+                    "`description` TEXT, " +
+                    "`coverMediaId` INTEGER NOT NULL, " +
+                    "`mediaIdsJson` TEXT NOT NULL, " +
+                    "`createdAt` INTEGER NOT NULL, " +
+                    "`updatedAt` INTEGER NOT NULL);");
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_media_playlists_createdAt` ON `media_playlists` (`createdAt`);");
+        }
+    };
+
     public static AppDatabase getInstance(final Context context) {
         if (INSTANCE == null) {
             synchronized (AppDatabase.class) {
@@ -90,7 +107,7 @@ public abstract class AppDatabase extends RoomDatabase {
                             "pocketmedia_database"
                     )
                     .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
-                    .addMigrations(MIGRATION_5_6)
+                    .addMigrations(MIGRATION_5_6, MIGRATION_6_7)
                     .addCallback(sRoomDatabaseCallback)
                     .fallbackToDestructiveMigration()
                     .build();
