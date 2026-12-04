@@ -69,7 +69,7 @@ public class SettingsFragment extends Fragment {
         AppDatabase.databaseWriteExecutor.execute(() -> {
             AppDatabase db = AppDatabase.getInstance(requireContext());
             SettingsEntity settings = db.settingsDao().getSettingsSync();
-            if (settings != null && getActivity() != null) {
+            if (settings != null && getActivity() != null && isAdded()) {
                 getActivity().runOnUiThread(() -> {
                     if (binding != null && settings.websiteTitle != null) {
                         binding.etWebsiteTitle.setText(settings.websiteTitle);
@@ -91,9 +91,11 @@ public class SettingsFragment extends Fragment {
                         settings.updatedAt = System.currentTimeMillis();
                     }
                     db.settingsDao().insertOrUpdate(settings);
-                    if (getActivity() != null) {
+                    if (getActivity() != null && isAdded()) {
                         getActivity().runOnUiThread(() -> {
-                            Toast.makeText(requireContext(), "Website customization saved", Toast.LENGTH_SHORT).show();
+                            if (getContext() != null) {
+                                Toast.makeText(getContext(), "Website customization saved", Toast.LENGTH_SHORT).show();
+                            }
                         });
                     }
                 });

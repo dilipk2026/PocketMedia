@@ -119,4 +119,34 @@
         android:name="com.pocketmedia.app.fragments.WebCodeEditorFragment"
         android:label="In-App Web Code Editor" />
 
+    <fragment
+        android:id="@+id/nav_termux_commands"
+        android:name="com.pocketmedia.app.fragments.TermuxCommandsFragment"
+        android:label="Termux Commands" />
+
+    <!-- Action Transition links with animation support -->
+    <action
+        android:id="@+id/action_global_to_media"
+        app:destination="@id/nav_media"
+        app:enterAnim="@anim/slide_in_right"
+        app:exitAnim="@anim/slide_out_left"
+        app:popEnterAnim="@anim/slide_in_left"
+        app:popExitAnim="@anim/slide_out_right" />
+
+    <action
+        android:id="@+id/action_global_to_diagnostics"
+        app:destination="@id/nav_diagnostics"
+        app:enterAnim="@anim/slide_in_right"
+        app:exitAnim="@anim/slide_out_left"
+        app:popEnterAnim="@anim/slide_in_left"
+        app:popExitAnim="@anim/slide_out_right" />
+
+    <action
+        android:id="@+id/action_global_to_sharing"
+        app:destination="@id/nav_sharing"
+        app:enterAnim="@anim/slide_in_right"
+        app:exitAnim="@anim/slide_out_left"
+        app:popEnterAnim="@anim/slide_in_left"
+        app:popExitAnim="@anim/slide_out_right" />
+
 </navigation>

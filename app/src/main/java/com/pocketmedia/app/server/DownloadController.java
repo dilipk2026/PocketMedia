@@ -119,7 +119,20 @@ public class DownloadController {
         }
 
         File cacheDir = new File(context.getCacheDir(), "zip_archives");
-        if (!cacheDir.exists()) cacheDir.mkdirs();
+        if (!cacheDir.exists()) {
+            cacheDir.mkdirs();
+        } else {
+            // Clean up old temporary ZIP exports older than 5 minutes
+            File[] oldZips = cacheDir.listFiles();
+            if (oldZips != null) {
+                long cutoff = System.currentTimeMillis() - 5 * 60 * 1000;
+                for (File f : oldZips) {
+                    if (f.lastModified() < cutoff) {
+                        f.delete();
+                    }
+                }
+            }
+        }
 
         File tempZipFile = new File(cacheDir, "pocketmedia_export_" + System.currentTimeMillis() + ".zip");
 

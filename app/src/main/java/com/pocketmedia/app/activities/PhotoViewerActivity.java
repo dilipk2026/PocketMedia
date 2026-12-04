@@ -176,17 +176,8 @@ public class PhotoViewerActivity extends AppCompatActivity {
     private void shareCurrentPhoto() {
         if (mediaList == null || mediaList.isEmpty()) return;
         MediaEntity item = mediaList.get(currentIndex);
-        try {
-            Intent intent = new Intent(Intent.ACTION_SEND);
-            intent.setType(item.mimeType);
-            intent.putExtra(Intent.EXTRA_STREAM, Uri.parse(item.documentUri));
-            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            startActivity(Intent.createChooser(intent, "Share Photo"));
-
-            com.pocketmedia.app.audit.ActivityLogManager.logEvent(this, "PHOTO_SHARED", 0, "Host Phone", "127.0.0.1", "SHARING", "SUCCESS", "Shared photo: " + item.displayName);
-        } catch (Exception e) {
-            Toast.makeText(this, "Sharing failed", Toast.LENGTH_SHORT).show();
-        }
+        com.pocketmedia.app.media.ShareMediaDialogHelper.showShareDialog(this, item);
+        com.pocketmedia.app.audit.ActivityLogManager.logEvent(this, "PHOTO_SHARED", 0, "Host Phone", "127.0.0.1", "SHARING", "SUCCESS", "Shared photo: " + item.displayName);
     }
 
     private String formatSize(long bytes) {

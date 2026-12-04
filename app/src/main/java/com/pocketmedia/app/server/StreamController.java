@@ -104,15 +104,17 @@ public class StreamController {
                 }
 
                 long remaining = start;
-                byte[] skipBuf = new byte[8192];
+                byte[] skipBuf = new byte[16384];
                 while (remaining > 0) {
-                    long s = is.skip(remaining);
-                    if (s > 0) {
-                        remaining -= s;
+                    long skipped = is.skip(remaining);
+                    if (skipped > 0) {
+                        remaining -= skipped;
                     } else {
-                        int r = is.read(skipBuf, 0, (int) Math.min(skipBuf.length, remaining));
-                        if (r <= 0) break;
-                        remaining -= r;
+                        int readBytes = is.read(skipBuf, 0, (int) Math.min(skipBuf.length, remaining));
+                        if (readBytes <= 0) {
+                            break; // EOF reached
+                        }
+                        remaining -= readBytes;
                     }
                 }
 

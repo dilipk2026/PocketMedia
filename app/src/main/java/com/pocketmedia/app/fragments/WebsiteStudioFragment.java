@@ -1,5 +1,6 @@
 package com.pocketmedia.app.fragments;
 
+import android.content.Context;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -117,11 +118,16 @@ public class WebsiteStudioFragment extends Fragment {
 
             db.websiteConfigDao().insertOrUpdate(newConfig);
 
-            ActivityLogManager.logEvent(requireContext(), "WEBSITE_PUBLISHED", 0, "Host Phone", "127.0.0.1", "WEBSITE_STUDIO", "SUCCESS", "Published website version " + nextVersion + " (" + theme + ")");
+            Context context = getContext();
+            if (context != null) {
+                ActivityLogManager.logEvent(context, "WEBSITE_PUBLISHED", 0L, "Host Phone", "127.0.0.1", "WEBSITE_STUDIO", "SUCCESS", "Published website version " + nextVersion + " (" + theme + ")");
+            }
 
-            if (getActivity() != null) {
+            if (getActivity() != null && isAdded()) {
                 getActivity().runOnUiThread(() -> {
-                    Toast.makeText(requireContext(), "Website v" + nextVersion + " Published Successfully!", Toast.LENGTH_SHORT).show();
+                    if (getContext() != null) {
+                        Toast.makeText(getContext(), "Website v" + nextVersion + " Published Successfully!", Toast.LENGTH_SHORT).show();
+                    }
                 });
             }
         });
@@ -136,18 +142,25 @@ public class WebsiteStudioFragment extends Fragment {
                 previous.updatedAt = System.currentTimeMillis();
                 db.websiteConfigDao().insertOrUpdate(previous);
 
-                ActivityLogManager.logEvent(requireContext(), "WEBSITE_ROLLBACK", 0, "Host Phone", "127.0.0.1", "WEBSITE_STUDIO", "SUCCESS", "Rolled back to website version " + previous.version);
+                Context context = getContext();
+                if (context != null) {
+                    ActivityLogManager.logEvent(context, "WEBSITE_ROLLBACK", 0L, "Host Phone", "127.0.0.1", "WEBSITE_STUDIO", "SUCCESS", "Rolled back to website version " + previous.version);
+                }
 
-                if (getActivity() != null) {
+                if (getActivity() != null && isAdded()) {
                     getActivity().runOnUiThread(() -> {
-                        Toast.makeText(requireContext(), "Rolled back to Website v" + previous.version, Toast.LENGTH_SHORT).show();
-                        loadCurrentPublishedConfig();
+                        if (getContext() != null) {
+                            Toast.makeText(getContext(), "Rolled back to Website v" + previous.version, Toast.LENGTH_SHORT).show();
+                            loadCurrentPublishedConfig();
+                        }
                     });
                 }
             } else {
-                if (getActivity() != null) {
+                if (getActivity() != null && isAdded()) {
                     getActivity().runOnUiThread(() -> {
-                        Toast.makeText(requireContext(), "No previous version available for rollback", Toast.LENGTH_SHORT).show();
+                        if (getContext() != null) {
+                            Toast.makeText(getContext(), "No previous version available for rollback", Toast.LENGTH_SHORT).show();
+                        }
                     });
                 }
             }
@@ -168,9 +181,11 @@ public class WebsiteStudioFragment extends Fragment {
                             long now = System.currentTimeMillis();
                             CustomAlbumEntity album = new CustomAlbumEntity(albumName, "Smart Album", 0, now, now);
                             db.customAlbumDao().insertAlbum(album);
-                            if (getActivity() != null) {
+                            if (getActivity() != null && isAdded()) {
                                 getActivity().runOnUiThread(() -> {
-                                    Toast.makeText(requireContext(), "Smart Album '" + albumName + "' Created!", Toast.LENGTH_SHORT).show();
+                                    if (getContext() != null) {
+                                        Toast.makeText(getContext(), "Smart Album '" + albumName + "' Created!", Toast.LENGTH_SHORT).show();
+                                    }
                                 });
                             }
                         });

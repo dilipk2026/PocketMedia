@@ -120,10 +120,12 @@ public class WebsiteHostingFragment extends Fragment {
                                 now
                         );
                         db.websiteDao().insert(website);
-                        if (getActivity() != null) {
-                            getActivity().runOnUiThread(() ->
-                                    Toast.makeText(requireContext(), "Website '" + finalName + "' hosted successfully!", Toast.LENGTH_SHORT).show()
-                            );
+                        if (getActivity() != null && isAdded()) {
+                            getActivity().runOnUiThread(() -> {
+                                if (getContext() != null) {
+                                    Toast.makeText(getContext(), "Website '" + finalName + "' hosted successfully!", Toast.LENGTH_SHORT).show();
+                                }
+                            });
                         }
                     });
                 })

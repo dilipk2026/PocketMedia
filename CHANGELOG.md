@@ -4,6 +4,22 @@ All notable changes to the PocketMedia platform across development phases are do
 
 ---
 
+## [1.1.0] - 2026-12-03
+
+### Added
+- **Termux Commands Section (`TermuxCommandsFragment.java`):** Dedicated CLI command library for Android web hosting and Termux administration.
+- **13 Termux Command Categories:** Essential Termux Commands, Package Management, Installation Commands, Python Hosting, PHP Hosting, Node.js Hosting, Cloudflare Tunnel, File and Folder Management, MariaDB Database, Git and GitHub, Networking Tools, System Monitoring, and Termux Utilities.
+- **Room Database v8 Migration (`TermuxCommandEntity.java`, `TermuxCommandDao.java`, `MIGRATION_7_8`):** Persisted command library with 43 pre-populated commands, custom command insertion, favorites, and `lastCopiedAt` tracking.
+- **Command Copy Safety Controls:** Safety classifications (`SAFE`, `REQUIRES_ATTENTION`, `DESTRUCTIVE`) with confirmation warning modals before copying dangerous commands to clipboard.
+- **Web Hosting & Tunnel Security Card (`fragment_security.xml`):** Added web hosting security guidelines and checklist items (Local Loopback `127.0.0.1` binding, MariaDB `3306` isolation, Cloudflare Quick Tunnel caution, secrets hygiene, admin shell protection).
+
+### Changed
+- Updated `SecurityFragment.java` to set password protection status text dynamically (`tv_pass_status_detail`).
+- Hardened `SecurityManager.isPathTraversalSafe()` to URL-decode paths prior to canonicalization check.
+- Externalized all hardcoded layout text strings into `strings.xml`.
+
+---
+
 ## [1.0.0] - 2026-12-03
 
 ### Added

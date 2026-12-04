@@ -107,8 +107,12 @@ public class ActivityLogsFragment extends Fragment {
                     .setPositiveButton("Clear", (dialog, which) -> {
                         AppDatabase.databaseWriteExecutor.execute(() -> {
                             db.activityLogDao().clearAllLogs();
-                            if (getActivity() != null) {
-                                getActivity().runOnUiThread(() -> Toast.makeText(requireContext(), "Activity logs cleared", Toast.LENGTH_SHORT).show());
+                            if (getActivity() != null && getContext() != null) {
+                                getActivity().runOnUiThread(() -> {
+                                    if (getContext() != null) {
+                                        Toast.makeText(getContext(), "Activity logs cleared", Toast.LENGTH_SHORT).show();
+                                    }
+                                });
                             }
                         });
                     })
@@ -131,7 +135,7 @@ public class ActivityLogsFragment extends Fragment {
     }
 
     private void filterLogs() {
-        if (allLogs == null) return;
+        if (allLogs == null || binding == null) return;
         List<ActivityLogEntity> filtered = new ArrayList<>();
 
         for (ActivityLogEntity log : allLogs) {
@@ -151,7 +155,8 @@ public class ActivityLogsFragment extends Fragment {
     }
 
     private void exportLogsToCsv(Uri uri) {
-        try (OutputStream os = requireContext().getContentResolver().openOutputStream(uri)) {
+        if (getContext() == null) return;
+        try (OutputStream os = getContext().getContentResolver().openOutputStream(uri)) {
             if (os != null) {
                 StringBuilder sb = new StringBuilder();
                 sb.append("ID,EventType,Timestamp,Result,IP,Device,Category,Description\n");
@@ -172,12 +177,20 @@ public class ActivityLogsFragment extends Fragment {
                 os.flush();
 
                 if (getActivity() != null) {
-                    getActivity().runOnUiThread(() -> Toast.makeText(requireContext(), "Activity logs exported to CSV", Toast.LENGTH_SHORT).show());
+                    getActivity().runOnUiThread(() -> {
+                        if (getContext() != null) {
+                            Toast.makeText(getContext(), "Activity logs exported to CSV", Toast.LENGTH_SHORT).show();
+                        }
+                    });
                 }
             }
         } catch (Exception e) {
             if (getActivity() != null) {
-                getActivity().runOnUiThread(() -> Toast.makeText(requireContext(), "CSV Export Failed: " + e.getMessage(), Toast.LENGTH_SHORT).show());
+                getActivity().runOnUiThread(() -> {
+                    if (getContext() != null) {
+                        Toast.makeText(getContext(), "CSV Export Failed: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                    }
+                });
             }
         }
     }

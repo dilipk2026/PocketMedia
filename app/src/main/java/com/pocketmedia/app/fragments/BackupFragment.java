@@ -34,20 +34,25 @@ public class BackupFragment extends Fragment {
                     Uri uri = result.getData().getData();
                     if (uri != null) {
                         AppDatabase.databaseWriteExecutor.execute(() -> {
-                            try (OutputStream os = requireContext().getContentResolver().openOutputStream(uri)) {
-                                if (os != null) {
-                                    BackupManager.exportBackupToStream(requireContext(), os);
-                                    if (getActivity() != null) {
-                                        getActivity().runOnUiThread(() ->
-                                                Toast.makeText(requireContext(), "System backup exported successfully", Toast.LENGTH_SHORT).show()
-                                        );
+                            if (getContext() == null) return;
+                            try (OutputStream os = getContext().getContentResolver().openOutputStream(uri)) {
+                                if (os != null && getContext() != null) {
+                                    BackupManager.exportBackupToStream(getContext(), os);
+                                    if (getActivity() != null && isAdded()) {
+                                        getActivity().runOnUiThread(() -> {
+                                            if (getContext() != null) {
+                                                Toast.makeText(getContext(), "System backup exported successfully", Toast.LENGTH_SHORT).show();
+                                            }
+                                        });
                                     }
                                 }
                             } catch (Exception e) {
-                                if (getActivity() != null) {
-                                    getActivity().runOnUiThread(() ->
-                                            Toast.makeText(requireContext(), "Backup export failed: " + e.getMessage(), Toast.LENGTH_SHORT).show()
-                                    );
+                                if (getActivity() != null && isAdded()) {
+                                    getActivity().runOnUiThread(() -> {
+                                        if (getContext() != null) {
+                                            Toast.makeText(getContext(), "Backup export failed: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                                        }
+                                    });
                                 }
                             }
                         });
@@ -63,24 +68,29 @@ public class BackupFragment extends Fragment {
                     Uri uri = result.getData().getData();
                     if (uri != null) {
                         AppDatabase.databaseWriteExecutor.execute(() -> {
-                            try (InputStream is = requireContext().getContentResolver().openInputStream(uri)) {
-                                if (is != null) {
-                                    BackupManager.RestoreReport report = BackupManager.restoreBackupFromStream(requireContext(), is);
-                                    if (getActivity() != null) {
+                            if (getContext() == null) return;
+                            try (InputStream is = getContext().getContentResolver().openInputStream(uri)) {
+                                if (is != null && getContext() != null) {
+                                    BackupManager.RestoreReport report = BackupManager.restoreBackupFromStream(getContext(), is);
+                                    if (getActivity() != null && isAdded()) {
                                         getActivity().runOnUiThread(() -> {
-                                            if (report.success) {
-                                                Toast.makeText(requireContext(), "Restore Complete: " + report.restoredFolders + " folders, " + report.restoredMedia + " media items & " + report.restoredWebsites + " websites restored", Toast.LENGTH_LONG).show();
-                                            } else {
-                                                Toast.makeText(requireContext(), "Restore Failed: " + report.message, Toast.LENGTH_LONG).show();
+                                            if (getContext() != null) {
+                                                if (report.success) {
+                                                    Toast.makeText(getContext(), "Restore Complete: " + report.restoredFolders + " folders, " + report.restoredMedia + " media items & " + report.restoredWebsites + " websites restored", Toast.LENGTH_LONG).show();
+                                                } else {
+                                                    Toast.makeText(getContext(), "Restore Failed: " + report.message, Toast.LENGTH_LONG).show();
+                                                }
                                             }
                                         });
                                     }
                                 }
                             } catch (Exception e) {
-                                if (getActivity() != null) {
-                                    getActivity().runOnUiThread(() ->
-                                            Toast.makeText(requireContext(), "Restore failed: " + e.getMessage(), Toast.LENGTH_SHORT).show()
-                                    );
+                                if (getActivity() != null && isAdded()) {
+                                    getActivity().runOnUiThread(() -> {
+                                        if (getContext() != null) {
+                                            Toast.makeText(getContext(), "Restore failed: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                                        }
+                                    });
                                 }
                             }
                         });

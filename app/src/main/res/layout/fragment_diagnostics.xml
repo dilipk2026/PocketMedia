@@ -34,73 +34,179 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- Diagnostics Results Card -->
+        <!-- Progress State Container -->
         <com.google.android.material.card.MaterialCardView
+            android:id="@+id/card_diag_progress"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            app:cardCornerRadius="14dp">
+            app:cardCornerRadius="16dp"
+            app:strokeColor="@color/glass_border_dark"
+            app:strokeWidth="1dp"
+            android:visibility="gone">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:gravity="center"
                 android:orientation="vertical"
-                android:padding="16dp">
+                android:padding="24dp">
+
+                <ProgressBar
+                    android:id="@+id/progress_diag_bar"
+                    style="?android:attr/progressBarStyleHorizontal"
+                    android:layout_width="match_parent"
+                    android:layout_height="8dp"
+                    android:indeterminate="false"
+                    android:max="100"
+                    android:progress="0"
+                    android:progressDrawable="@drawable/bg_status_active" />
 
                 <TextView
-                    android:id="@+id/tv_diag_media_server"
-                    android:layout_width="match_parent"
+                    android:id="@+id/tv_diag_step_status"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="✅ Media Server (8080): Active"
+                    android:layout_marginTop="16dp"
+                    android:text="⚡ Initiating System Diagnostics..."
                     android:textSize="15sp"
                     android:textStyle="bold" />
 
                 <TextView
-                    android:id="@+id/tv_diag_website_server"
-                    android:layout_width="match_parent"
+                    android:id="@+id/tv_diag_progress_percent"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:text="✅ Website Hosting Server (8081): Active"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/tv_diag_network"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:text="✅ LAN Interface: 127.0.0.1"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/tv_diag_database"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:text="✅ Room DB v6: Connected"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/tv_diag_saf"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:text="✅ SAF Storage Grants: Verified"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
+                    android:layout_marginTop="4dp"
+                    android:text="0%"
+                    android:textColor="?attr/colorSecondary"
+                    android:textSize="13sp" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- Run Diagnostics Button -->
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btn_run_diagnostics"
-            style="@style/Widget.Material3.Button"
+        <!-- Results / Done State Container -->
+        <LinearLayout
+            android:id="@+id/layout_diag_results"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:text="Run Diagnostics Test" />
+            android:orientation="vertical">
+
+            <!-- Completed Status Badge -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/card_done_badge"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                app:cardBackgroundColor="#2010B981"
+                app:cardCornerRadius="12dp"
+                app:strokeColor="#10B981"
+                app:strokeWidth="1dp">
+
+                <TextView
+                    android:id="@+id/tv_done_badge"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:padding="12dp"
+                    android:gravity="center"
+                    android:text="✅ Done - Diagnostic Scan Completed"
+                    android:textColor="#10B981"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Diagnostic Metrics Glass Card -->
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                app:cardCornerRadius="16dp"
+                app:strokeColor="@color/glass_border_dark"
+                app:strokeWidth="1dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:id="@+id/tv_diag_media_server"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="✅ Media Server (8080): Active"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tv_diag_website_server"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:text="✅ Website Hosting Server (8081): Active"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tv_diag_network"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:text="✅ LAN Interface: 127.0.0.1"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tv_diag_database"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:text="✅ Room DB v7: Connected"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tv_diag_saf"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:text="✅ SAF Storage Grants: Verified"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tv_diag_bandwidth"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:text="✅ Bandwidth &amp; Memory: Optimal"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Action Buttons -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_run_diagnostics"
+                    style="@style/Widget.Material3.Button"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="8dp"
+                    android:text="🔄 Re-run Scan" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_export_report"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="📋 Copy Report" />
+            </LinearLayout>
+        </LinearLayout>
 
     </LinearLayout>
 </ScrollView>

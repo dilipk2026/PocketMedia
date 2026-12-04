@@ -42,12 +42,17 @@ public class SecurityManager {
     }
 
     public static boolean isPathTraversalSafe(String path) {
-        if (path == null) return false;
-        if (path.contains("..") || path.contains("./") || path.contains(".\\") || path.contains("~")) {
+        if (path == null || path.trim().isEmpty()) return false;
+        String decodedPath = path;
+        try {
+            decodedPath = java.net.URLDecoder.decode(path, java.nio.charset.StandardCharsets.UTF_8.name());
+        } catch (Exception ignored) {
+        }
+        if (decodedPath.contains("..") || decodedPath.contains("./") || decodedPath.contains(".\\") || decodedPath.contains("~")) {
             return false;
         }
         try {
-            String canonicalPath = new File(path).getCanonicalPath();
+            String canonicalPath = new File(decodedPath).getCanonicalPath();
             return !canonicalPath.contains("..");
         } catch (Exception e) {
             return false;

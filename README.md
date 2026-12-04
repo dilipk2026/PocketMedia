@@ -12,15 +12,16 @@
 
 ## 📸 App Screenshots & UI Architecture
 
-### 🚀 Four Dedicated Primary Section Hubs
-PocketMedia features 4 dedicated section hubs for clean, uncluttered navigation:
+### 🚀 Five Dedicated Primary Section Hubs
+PocketMedia features 5 dedicated primary sections for clean, uncluttered navigation:
 
 ![PocketMedia 2.5 Navigation Hubs](file:///C:/Users/dilip/AndroidStudioProjects/PocketMedia/app/src/main/res/drawable/ic_app_logo_large.xml)
 
 1. **🎬 Media Server Hub (`MediaServerHubFragment`):** Dedicated control panel for photos/videos streaming, MP3 audio playback, gallery, playlists, SAF folders, and Media Server (Port 8080) metrics.
 2. **🌐 Website Hosting Hub (`WebsiteHostingHubFragment`):** Control panel for local web hosting, site templates, domain slugs, in-app web editor, and Website Server (Port 8081) metrics.
-3. **💾 Storage & Downloads Hub (`StorageDownloadsHubFragment`):** Integrated disk usage analyzer, active download manager, and cache cleaner.
-4. **🛡️ Security & System Hub (`SecuritySystemHubFragment`):** PBKDF2 password setup, active device sessions, security audit logs, health diagnostics, and system backup/restore.
+3. **💻 Termux Commands Center (`TermuxCommandsFragment`):** CLI command library for Android web hosting and Termux administration with instant search, 13 category filters, copy safety warnings, favorites, and custom command creator.
+4. **💾 Storage & Downloads Hub (`StorageDownloadsHubFragment`):** Integrated disk usage analyzer, active download manager, and cache cleaner.
+5. **🛡️ Security & System Hub (`SecuritySystemHubFragment`):** PBKDF2 password setup, active device sessions, security audit logs, web hosting & tunnel security guidelines, health diagnostics, and system backup/restore.
 
 ---
 
@@ -58,11 +59,18 @@ PocketMedia features 4 dedicated section hubs for clean, uncluttered navigation:
 
 ---
 
+### 💻 Termux Commands CLI Library
+- **Pre-Populated Hosting Commands:** Built-in command library with 43 commands across 13 categories (Essential, Package Mgt, Installation, Python, PHP, Node.js, Cloudflare Tunnel, File Mgt, MariaDB, Git, Networking, Monitoring, Termux Utilities).
+- **Copy Safety Classifications:** `SAFE`, `REQUIRES_ATTENTION`, and `DESTRUCTIVE` warnings with confirmation modals for dangerous commands before clipboard copy.
+- **Custom Commands & Favorites:** Add, save, search, and favorite custom shell commands backed by Room DB.
+
+---
+
 ## 🛠️ Technical Stack & Architecture
 
 - **Language:** Pure Java 17
 - **UI Architecture:** Material 3 XML Layouts, MVVM + Repository Pattern
-- **Database:** Room Database v7 (18 Entities with non-destructive migrations)
+- **Database:** Room Database v8 (19 Entities with non-destructive migrations `MIGRATION_5_6`, `MIGRATION_6_7`, `MIGRATION_7_8`)
 - **Servers:** Embedded NanoHTTPD Servers (Ports 8080 & 8081)
 - **Media Player:** AndroidX Media3 ExoPlayer
 - **Image Engine:** Glide

@@ -13,6 +13,7 @@ public class SecurityManagerTest {
         assertFalse(SecurityManager.isPathTraversalSafe("../etc/passwd"));
         assertFalse(SecurityManager.isPathTraversalSafe("./secret.txt"));
         assertFalse(SecurityManager.isPathTraversalSafe("folder/../../secret"));
+        assertFalse(SecurityManager.isPathTraversalSafe("%2e%2e%2fsecret.txt"));
         assertTrue(SecurityManager.isPathTraversalSafe("photos/image.jpg"));
     }
 

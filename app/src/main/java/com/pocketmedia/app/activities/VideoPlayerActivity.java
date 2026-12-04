@@ -52,6 +52,7 @@ public class VideoPlayerActivity extends AppCompatActivity {
 
         binding.btnBack.setOnClickListener(v -> finish());
         binding.btnSpeed.setOnClickListener(this::showSpeedMenu);
+        binding.btnShare.setOnClickListener(v -> shareCurrentVideo());
         binding.btnPip.setOnClickListener(v -> enterPipMode());
 
         AppDatabase.databaseWriteExecutor.execute(() -> {
@@ -192,6 +193,12 @@ public class VideoPlayerActivity extends AppCompatActivity {
                 Toast.makeText(this, "PiP not supported", Toast.LENGTH_SHORT).show();
             }
         }
+    }
+
+    private void shareCurrentVideo() {
+        if (videoList == null || videoList.isEmpty() || currentIndex < 0 || currentIndex >= videoList.size()) return;
+        MediaEntity item = videoList.get(currentIndex);
+        com.pocketmedia.app.media.ShareMediaDialogHelper.showShareDialog(this, item);
     }
 
     @Override

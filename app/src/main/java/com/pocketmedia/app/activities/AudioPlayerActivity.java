@@ -234,15 +234,7 @@ public class AudioPlayerActivity extends AppCompatActivity {
     private void shareCurrentAudio() {
         if (audioList == null || audioList.isEmpty()) return;
         MediaEntity item = audioList.get(currentIndex);
-        try {
-            Intent intent = new Intent(Intent.ACTION_SEND);
-            intent.setType(item.mimeType);
-            intent.putExtra(Intent.EXTRA_STREAM, Uri.parse(item.documentUri));
-            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            startActivity(Intent.createChooser(intent, "Share Audio Track"));
-        } catch (Exception e) {
-            Toast.makeText(this, "Sharing failed", Toast.LENGTH_SHORT).show();
-        }
+        com.pocketmedia.app.media.ShareMediaDialogHelper.showShareDialog(this, item);
     }
 
     private String formatTime(long ms) {

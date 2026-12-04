@@ -35,4 +35,10 @@
     <!-- System Commons -->
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+
+    <!-- Glassmorphism Theme Colors -->
+    <color name="glass_card_dark">#D91E293B</color>
+    <color name="glass_border_dark">#4D6366F1</color>
+    <color name="glass_card_light">#E6FFFFFF</color>
+    <color name="glass_border_light">#336366F1</color>
 </resources>

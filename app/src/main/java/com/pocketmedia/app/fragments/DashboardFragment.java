@@ -131,6 +131,10 @@ public class DashboardFragment extends Fragment {
             Navigation.findNavController(v).navigate(R.id.nav_website_hosting);
         });
 
+        binding.btnUserGuide.setOnClickListener(v -> {
+            com.pocketmedia.app.ui.OnboardingGuideDialog.show(requireContext());
+        });
+
         binding.btnWhatsNew.setOnClickListener(v -> {
             Navigation.findNavController(v).navigate(R.id.nav_whats_new);
         });
@@ -142,6 +146,9 @@ public class DashboardFragment extends Fragment {
         binding.btnDiagnostics.setOnClickListener(v -> {
             Navigation.findNavController(v).navigate(R.id.nav_diagnostics);
         });
+
+        // Trigger first-time onboarding guide automatically on initial run
+        com.pocketmedia.app.ui.OnboardingGuideDialog.showIfFirstTime(requireContext());
 
         binding.btnExitApp.setOnClickListener(v -> {
             new androidx.appcompat.app.AlertDialog.Builder(requireContext())

@@ -17,6 +17,10 @@
         android:icon="@drawable/ic_device"
         android:title="Storage" />
     <item
+        android:id="@+id/nav_termux_commands"
+        android:icon="@drawable/ic_terminal"
+        android:title="Commands" />
+    <item
         android:id="@+id/nav_security_hub"
         android:icon="@drawable/ic_security"
         android:title="Security" />

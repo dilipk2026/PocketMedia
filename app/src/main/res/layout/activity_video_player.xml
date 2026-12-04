@@ -64,10 +64,20 @@
                 android:textColor="#ffffff" />
 
             <ImageButton
+                android:id="@+id/btn_share"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Share Live Link &amp; QR Code"
+                android:src="@android:drawable/ic_menu_share"
+                app:tint="#ffffff" />
+
+            <ImageButton
                 android:id="@+id/btn_pip"
                 android:layout_width="44dp"
                 android:layout_height="44dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Picture in Picture"
                 android:src="@android:drawable/ic_menu_crop"
                 app:tint="#ffffff" />
         </LinearLayout>

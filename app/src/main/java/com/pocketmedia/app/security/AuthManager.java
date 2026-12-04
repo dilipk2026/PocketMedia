@@ -104,12 +104,14 @@ public class AuthManager {
         UserEntity owner = userDao.getOwner();
 
         if (!hasPassword) {
-            // Initial setup mode: if a password is supplied, set it as owner password
-            if (password != null && password.trim().length() >= 4) {
+            // Initial setup mode: restrict remote setting of admin password over HTTP
+            boolean isLocalClient = clientIp != null && (clientIp.equals("127.0.0.1") || clientIp.equals("::1") || clientIp.equalsIgnoreCase("localhost"));
+            if (isLocalClient && password != null && password.trim().length() >= 4) {
                 setOwnerPassword(context, password.trim());
                 owner = userDao.getOwner();
             } else {
-                return null; // Require setting a password
+                // Reject remote password initialization
+                return null;
             }
         } else {
             SharedPreferences prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);

@@ -1,5 +1,6 @@
 package com.pocketmedia.app.fragments;
 
+import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -10,6 +11,8 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
@@ -22,11 +25,14 @@ import com.bumptech.glide.Glide;
 import com.pocketmedia.app.activities.PhotoViewerActivity;
 import com.pocketmedia.app.activities.VideoPlayerActivity;
 import com.pocketmedia.app.database.AppDatabase;
+import com.pocketmedia.app.database.FolderEntity;
 import com.pocketmedia.app.database.MediaEntity;
 import com.pocketmedia.app.database.UserEntity;
 import com.pocketmedia.app.databinding.FragmentMediaBinding;
 import com.pocketmedia.app.databinding.ItemMediaBinding;
 import com.pocketmedia.app.media.DownloadManagerEngine;
+import com.pocketmedia.app.media.ShareMediaDialogHelper;
+import com.pocketmedia.app.storage.FolderManager;
 import com.pocketmedia.app.viewmodel.MediaViewModel;
 
 import java.util.ArrayList;
@@ -48,6 +54,37 @@ public class MediaFragment extends Fragment {
     private final Set<Long> selectedMediaIds = new HashSet<>();
     private AppDatabase db;
     private long ownerUserId = 1;
+
+    private final ActivityResultLauncher<Uri> folderPickerLauncher = registerForActivityResult(
+            new ActivityResultContracts.OpenDocumentTree(),
+            uri -> {
+                if (uri != null && getContext() != null) {
+                    FolderManager.addSharedFolder(getContext(), uri, "INTERNAL", new FolderManager.OnFolderOperationListener() {
+                        @Override
+                        public void onSuccess(FolderEntity folder) {
+                            if (getActivity() != null && isAdded()) {
+                                getActivity().runOnUiThread(() -> {
+                                    if (getContext() != null) {
+                                        Toast.makeText(getContext(), "Folder '" + folder.displayName + "' added & scan started", Toast.LENGTH_SHORT).show();
+                                    }
+                                });
+                            }
+                        }
+
+                        @Override
+                        public void onError(String message) {
+                            if (getActivity() != null && isAdded()) {
+                                getActivity().runOnUiThread(() -> {
+                                    if (getContext() != null) {
+                                        Toast.makeText(getContext(), "Error: " + message, Toast.LENGTH_SHORT).show();
+                                    }
+                                });
+                            }
+                        }
+                    });
+                }
+            }
+    );
 
     @Nullable
     @Override
@@ -71,6 +108,8 @@ public class MediaFragment extends Fragment {
         setupLayoutManager();
         binding.rvMedia.setAdapter(adapter);
 
+        binding.btnAddFolder.setOnClickListener(v -> folderPickerLauncher.launch(null));
+
         binding.btnToggleView.setOnClickListener(v -> {
             isGridView = !isGridView;
             binding.btnToggleView.setText(isGridView ? "Grid View" : "List View");
@@ -90,6 +129,20 @@ public class MediaFragment extends Fragment {
         });
 
         binding.btnClearSelection.setOnClickListener(v -> {
+            toggleSelectionMode(false);
+        });
+
+        binding.btnShareQr.setOnClickListener(v -> {
+            if (selectedMediaIds.isEmpty()) {
+                Toast.makeText(requireContext(), "No items selected", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            for (MediaEntity m : currentFilteredMedia) {
+                if (selectedMediaIds.contains(m.id)) {
+                    ShareMediaDialogHelper.showShareDialog(requireContext(), m);
+                    break;
+                }
+            }
             toggleSelectionMode(false);
         });
 
@@ -197,13 +250,12 @@ public class MediaFragment extends Fragment {
                 }
             }
 
-            if (getActivity() != null) {
+            if (getActivity() != null && isAdded()) {
                 getActivity().runOnUiThread(() -> {
+                    if (!isAdded() || binding == null) return;
                     this.currentFilteredMedia = filtered;
                     adapter.setMediaList(filtered);
-                    if (binding != null) {
-                        binding.tvEmpty.setVisibility(filtered.isEmpty() ? View.VISIBLE : View.GONE);
-                    }
+                    binding.tvEmpty.setVisibility(filtered.isEmpty() ? View.VISIBLE : View.GONE);
                 });
             }
         });
@@ -235,10 +287,13 @@ public class MediaFragment extends Fragment {
             MediaEntity item = mediaList.get(position);
             holder.binding.tvMediaTitle.setText(item.displayName);
 
-            Glide.with(requireContext())
-                    .load(Uri.parse(item.documentUri))
-                    .centerCrop()
-                    .into(holder.binding.ivThumbnail);
+            Context context = holder.itemView.getContext();
+            if (context != null) {
+                Glide.with(context)
+                        .load(Uri.parse(item.documentUri))
+                        .centerCrop()
+                        .into(holder.binding.ivThumbnail);
+            }
 
             boolean isSelected = selectedMediaIds.contains(item.id);
             holder.binding.cbSelect.setVisibility(isSelectionMode ? View.VISIBLE : View.GONE);

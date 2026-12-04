@@ -1,5 +1,6 @@
 package com.pocketmedia.app.fragments;
 
+import android.content.Context;
 import android.os.Bundle;
 import android.os.StatFs;
 import android.view.LayoutInflater;
@@ -64,13 +65,16 @@ public class StorageAnalyzerFragment extends Fragment {
                 }
             }
 
-            File downloadsDir = new File(requireContext().getExternalFilesDir(null), "Downloads");
+            Context context = getContext();
+            if (context == null) return;
+
+            File downloadsDir = new File(context.getExternalFilesDir(null), "Downloads");
             long downloadsBytes = getFolderSize(downloadsDir);
 
-            File cacheDir = requireContext().getCacheDir();
+            File cacheDir = context.getCacheDir();
             long cacheBytes = getFolderSize(cacheDir);
 
-            File extFiles = requireContext().getExternalFilesDir(null);
+            File extFiles = context.getExternalFilesDir(null);
             long totalBytes = 0;
             long freeBytes = 0;
             if (extFiles != null) {
@@ -88,7 +92,7 @@ public class StorageAnalyzerFragment extends Fragment {
             final long finalTotalBytes = totalBytes;
             final long finalUsedBytes = usedBytes;
 
-            if (getActivity() != null) {
+            if (getActivity() != null && isAdded()) {
                 getActivity().runOnUiThread(() -> {
                     if (binding == null) return;
                     binding.progressStorageUsage.setProgress(percentage);

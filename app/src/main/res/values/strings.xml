@@ -116,4 +116,35 @@
     <string name="smart_albums_manager">Smart Albums Manager</string>
     <string name="create_smart_album">Create Smart Album</string>
     <string name="system_protection_status">System Protection Status</string>
+    <string name="security_pbkdf2_active">PBKDF2-HMAC-SHA-256 (10,000 iterations)</string>
+    <string name="security_password_unset">No admin password set. Anyone on your local network can connect.</string>
+
+    <!-- Web Hosting & Tunnel Security Strings -->
+    <string name="web_hosting_security_title">Web Hosting &amp; Tunnel Security</string>
+    <string name="web_hosting_security_subtitle">Security checklist for Android-hosted web apps &amp; Cloudflare Quick Tunnels</string>
+    <string name="sec_item_bind_title">Bind Local Servers to 127.0.0.1</string>
+    <string name="sec_item_bind_desc">Bind local servers (Python, PHP, Node.js) to 127.0.0.1 to avoid exposing open ports directly on local Wi-Fi/cellular networks.</string>
+    <string name="sec_item_db_title">Database Isolation (MariaDB)</string>
+    <string name="sec_item_db_desc">Keep MariaDB (port 3306) private and internal. Never create public tunnels to database ports.</string>
+    <string name="sec_item_tunnel_title">Cloudflare Quick Tunnel Caution</string>
+    <string name="sec_item_tunnel_desc">Quick Tunnel URLs (*.trycloudflare.com) are public to anyone with the link. Stop tunnels (Ctrl+C) when testing finishes.</string>
+    <string name="sec_item_secrets_title">Secrets &amp; Directory Hygiene</string>
+    <string name="sec_item_secrets_desc">Keep passwords, API keys, .env files, private keys, and backups outside publicly served web folders.</string>
+    <string name="sec_item_admin_title">Admin &amp; Terminal Exposure</string>
+    <string name="sec_item_admin_desc">Do not expose Termux shells, file managers, or admin dashboards publicly without strong application-level authentication.</string>
+
+    <!-- Termux Commands Strings -->
+    <string name="termux_commands_title">Termux Commands</string>
+    <string name="termux_commands_subtitle">CLI command library for Android web hosting and Termux administration</string>
+    <string name="search_commands_hint">Search Termux commands...</string>
+    <string name="add_custom_command">Add Command</string>
+    <string name="copy_command">Copy Command</string>
+    <string name="command_copied">Command copied to clipboard!</string>
+    <string name="no_commands_found">No matching Termux commands found</string>
+    <string name="safety_safe">Safe</string>
+    <string name="safety_attention">Requires Attention</string>
+    <string name="safety_destructive">Destructive / Dangerous</string>
+    <string name="warn_destructive_title">⚠️ Warning: Destructive Command</string>
+    <string name="warn_destructive_message">This command alters or deletes files and databases. Are you sure you want to copy it to clipboard?</string>
+    <string name="copy_anyway">Copy Anyway</string>
 </resources>

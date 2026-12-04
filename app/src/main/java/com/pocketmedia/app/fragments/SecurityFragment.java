@@ -51,23 +51,26 @@ public class SecurityFragment extends Fragment {
             });
         });
 
-        boolean hasPassword = AuthManager.hasOwnerPassword(requireContext());
-        binding.tvOverallSecurity.setText(hasPassword ? "🛡️ Active & Protected" : "⚠️ Admin Password Recommended");
-
-        db.accessLogDao().getRecentLogsLiveData(50).observe(getViewLifecycleOwner(), logs -> {
-            adapter.setLogList(logs != null ? logs : new ArrayList<>());
-        });
-
         AppDatabase.databaseWriteExecutor.execute(() -> {
+            boolean hasPassword = AuthManager.hasOwnerPassword(requireContext());
             int deviceCount = db.deviceDao().getAllDevicesSync().size();
             int sessionCount = db.sessionDao().getActiveSessionCountSync(System.currentTimeMillis());
-            if (getActivity() != null) {
+
+            if (getActivity() != null && isAdded()) {
                 getActivity().runOnUiThread(() -> {
                     if (binding != null) {
+                        binding.tvOverallSecurity.setText(hasPassword ? getString(com.pocketmedia.app.R.string.security_status_protected) : getString(com.pocketmedia.app.R.string.security_status_warning));
+                        binding.tvPassStatusDetail.setText(hasPassword ? getString(com.pocketmedia.app.R.string.security_pbkdf2_active) : getString(com.pocketmedia.app.R.string.security_password_unset));
                         binding.tvMetricDevices.setText(String.valueOf(deviceCount));
                         binding.tvMetricSessions.setText(String.valueOf(sessionCount));
                     }
                 });
+            }
+        });
+
+        db.accessLogDao().getRecentLogsLiveData(50).observe(getViewLifecycleOwner(), logs -> {
+            if (binding != null) {
+                adapter.setLogList(logs != null ? logs : new ArrayList<>());
             }
         });
     }
