@@ -78,6 +78,7 @@ dependencies {
     implementation(libs.zxing)
 
     testImplementation(libs.junit)
+    testImplementation("org.mockito:mockito-core:5.7.0")
     androidTestImplementation(libs.espresso.core)
     androidTestImplementation(libs.ext.junit)
 }

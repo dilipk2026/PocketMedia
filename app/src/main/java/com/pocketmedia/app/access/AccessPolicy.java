@@ -14,6 +14,14 @@ public class AccessPolicy {
     public static final String SEARCH_MEDIA = "SEARCH_MEDIA";
     public static final String VIEW_THUMBNAILS = "VIEW_THUMBNAILS";
     public static final String VIEW_FILE_DETAILS = "VIEW_FILE_DETAILS";
+    
+    // Administrator permissions
+    public static final String MANAGE_USERS = "MANAGE_USERS";
+    public static final String MANAGE_DEVICES = "MANAGE_DEVICES";
+    public static final String MANAGE_PERMISSIONS = "MANAGE_PERMISSIONS";
+    public static final String SERVER_CONFIG = "SERVER_CONFIG";
+    public static final String MANAGE_BACKUPS = "MANAGE_BACKUPS";
+    public static final String VIEW_LOGS = "VIEW_LOGS";
 
     public static final List<String> ALL_PERMISSIONS = Arrays.asList(
             VIEW_PHOTOS,
@@ -25,6 +33,12 @@ public class AccessPolicy {
             BROWSE_FOLDERS,
             SEARCH_MEDIA,
             VIEW_THUMBNAILS,
-            VIEW_FILE_DETAILS
+            VIEW_FILE_DETAILS,
+            MANAGE_USERS,
+            MANAGE_DEVICES,
+            MANAGE_PERMISSIONS,
+            SERVER_CONFIG,
+            MANAGE_BACKUPS,
+            VIEW_LOGS
     );
 }

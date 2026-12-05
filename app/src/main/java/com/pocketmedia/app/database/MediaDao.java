@@ -42,8 +42,8 @@ public interface MediaDao {
     @Query("SELECT * FROM media WHERE mediaType = :mediaType ORDER BY modifiedAt DESC")
     LiveData<List<MediaEntity>> getMediaByTypeLiveData(String mediaType);
 
-    @Query("SELECT * FROM media WHERE folderId = :folderId ORDER BY modifiedAt DESC")
-    List<MediaEntity> getMediaByFolderSync(long folderId);
+    @Query("SELECT * FROM media WHERE folderId = :folderId ORDER BY modifiedAt DESC LIMIT :limit OFFSET :offset")
+    List<MediaEntity> getMediaByFolderSync(long folderId, int limit, int offset);
 
     @Query("SELECT * FROM media WHERE mediaType = :mediaType ORDER BY modifiedAt DESC LIMIT :limit OFFSET :offset")
     List<MediaEntity> getMediaByTypeSync(String mediaType, int limit, int offset);
@@ -51,14 +51,23 @@ public interface MediaDao {
     @Query("SELECT * FROM media WHERE mediaType = :mediaType AND folderId IN (:folderIds) ORDER BY modifiedAt DESC LIMIT :limit OFFSET :offset")
     List<MediaEntity> getMediaByTypeAndFoldersSync(String mediaType, List<Long> folderIds, int limit, int offset);
 
-    @Query("SELECT * FROM media WHERE displayName LIKE '%' || :query || '%' ORDER BY modifiedAt DESC")
-    List<MediaEntity> searchMediaSync(String query);
+    @Query("SELECT * FROM media WHERE displayName LIKE '%' || :query || '%' ORDER BY modifiedAt DESC LIMIT :limit OFFSET :offset")
+    List<MediaEntity> searchMediaSync(String query, int limit, int offset);
 
     @Query("SELECT COUNT(*) FROM media WHERE mediaType = 'IMAGE'")
     LiveData<Integer> getImageCountLiveData();
 
     @Query("SELECT COUNT(*) FROM media WHERE mediaType = 'VIDEO'")
     LiveData<Integer> getVideoCountLiveData();
+    
+    @Query("SELECT COUNT(*) FROM media WHERE mediaType = 'AUDIO'")
+    LiveData<Integer> getAudioCountLiveData();
+
+    @Query("SELECT COUNT(*) FROM media")
+    LiveData<Integer> getTotalMediaCountLiveData();
+
+    @Query("SELECT SUM(size) FROM media")
+    LiveData<Long> getTotalStorageSizeBytesLiveData();
 
     @Query("SELECT COUNT(*) FROM media WHERE mediaType = 'IMAGE'")
     int getImageCountSync();

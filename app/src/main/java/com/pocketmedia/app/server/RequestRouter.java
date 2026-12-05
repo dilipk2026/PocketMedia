@@ -67,11 +67,6 @@ public class RequestRouter {
             return authHeader.substring(7).trim();
         }
 
-        Map<String, String> parms = session.getParms();
-        if (parms.containsKey("token")) {
-            return parms.get("token");
-        }
-
         return null;
     }
 

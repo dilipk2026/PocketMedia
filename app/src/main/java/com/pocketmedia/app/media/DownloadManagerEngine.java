@@ -15,14 +15,17 @@ import java.net.URL;
 import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 public class DownloadManagerEngine {
 
     private static volatile DownloadManagerEngine INSTANCE;
     private final Context context;
     private final AppDatabase db;
-    private final ExecutorService downloadExecutor = Executors.newFixedThreadPool(2); // Max 2 concurrent downloads
+    private final ExecutorService downloadExecutor = new java.util.concurrent.ThreadPoolExecutor(
+            2, 2, 0L, java.util.concurrent.TimeUnit.MILLISECONDS,
+            new java.util.concurrent.ArrayBlockingQueue<>(100),
+            new java.util.concurrent.ThreadPoolExecutor.DiscardPolicy()
+    );
     private final ConcurrentHashMap<Long, Boolean> activeDownloadTasks = new ConcurrentHashMap<>();
 
     private DownloadManagerEngine(Context context) {
@@ -47,16 +50,23 @@ public class DownloadManagerEngine {
             File destDir = new File(context.getExternalFilesDir(null), "Downloads");
             if (!destDir.exists()) destDir.mkdirs();
 
-            File targetFile = new File(destDir, media.displayName);
+            String safeDisplayName = media.displayName;
+            if (safeDisplayName == null || safeDisplayName.trim().isEmpty()) {
+                safeDisplayName = "downloaded_file";
+            } else {
+                safeDisplayName = safeDisplayName.replace('\\', '/');
+                safeDisplayName = new java.io.File(safeDisplayName).getName().replaceAll("[\\\\/:*?\"<>|\\x00-\\x1F]", "_").replace("..", "_");
+            }
+            File targetFile = new File(destDir, safeDisplayName);
             int counter = 1;
             while (targetFile.exists()) {
-                int dotIndex = media.displayName.lastIndexOf('.');
+                int dotIndex = safeDisplayName.lastIndexOf('.');
                 if (dotIndex != -1) {
-                    String name = media.displayName.substring(0, dotIndex);
-                    String ext = media.displayName.substring(dotIndex);
+                    String name = safeDisplayName.substring(0, dotIndex);
+                    String ext = safeDisplayName.substring(dotIndex);
                     targetFile = new File(destDir, name + " (" + counter + ")" + ext);
                 } else {
-                    targetFile = new File(destDir, media.displayName + " (" + counter + ")");
+                    targetFile = new File(destDir, safeDisplayName + " (" + counter + ")");
                 }
                 counter++;
             }
@@ -133,6 +143,9 @@ public class DownloadManagerEngine {
             } else {
                 fos = new FileOutputStream(tempFile, false);
                 task.downloadedBytes = 0;
+                if (task.totalBytes <= 0 && totalContentLength > 0) {
+                    task.totalBytes = totalContentLength;
+                }
             }
 
             is = connection.getInputStream();
@@ -165,6 +178,9 @@ public class DownloadManagerEngine {
             fos.flush();
 
             if (activeDownloadTasks.containsKey(task.id)) {
+                if (totalContentLength > 0 && task.downloadedBytes < totalContentLength) {
+                    throw new Exception("Incomplete download: expected " + totalContentLength + " bytes, got " + task.downloadedBytes);
+                }
                 if (tempFile.renameTo(destFile)) {
                     task.status = "COMPLETED";
                     task.completedAt = System.currentTimeMillis();
@@ -179,11 +195,15 @@ public class DownloadManagerEngine {
             task.status = "FAILED";
             task.errorMessage = e.getMessage();
         } finally {
-            try {
-                if (is != null) is.close();
-                if (fos != null) fos.close();
-                if (connection != null) connection.disconnect();
-            } catch (Exception ignored) {}
+            if (is != null) {
+                try { is.close(); } catch (Exception ignored) {}
+            }
+            if (fos != null) {
+                try { fos.close(); } catch (Exception ignored) {}
+            }
+            if (connection != null) {
+                try { connection.disconnect(); } catch (Exception ignored) {}
+            }
 
             activeDownloadTasks.remove(task.id);
             db.downloadDao().update(task);

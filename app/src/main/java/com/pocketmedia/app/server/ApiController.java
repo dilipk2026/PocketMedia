@@ -196,8 +196,8 @@ public class ApiController {
     }
 
     private static Response handleUpdateSettings(Context context, IHTTPSession session, SessionManager.SessionInfo sessionInfo) {
-        if (!RoleManager.ROLE_OWNER.equalsIgnoreCase(sessionInfo.user.role)) {
-            return NanoHTTPD.newFixedLengthResponse(Status.FORBIDDEN, "application/json", gson.toJson(createResponseJson(false, "Owner permission required", null)));
+        if (!PermissionManager.hasPermission(context, sessionInfo.user, AccessPolicy.SERVER_CONFIG)) {
+            return NanoHTTPD.newFixedLengthResponse(Status.FORBIDDEN, "application/json", gson.toJson(createResponseJson(false, "Server config permission required", null)));
         }
 
         try {
@@ -330,12 +330,12 @@ public class ApiController {
 
         List<MediaEntity> mediaList;
         if (query != null && !query.trim().isEmpty()) {
-            mediaList = db.mediaDao().searchMediaSync(query.trim());
+            mediaList = db.mediaDao().searchMediaSync(query.trim(), limit, offset);
         } else if (folderIdStr != null && !folderIdStr.trim().isEmpty()) {
             long folderId = Long.parseLong(folderIdStr.trim());
-            mediaList = db.mediaDao().getMediaByFolderSync(folderId);
+            mediaList = db.mediaDao().getMediaByFolderSync(folderId, limit, offset);
         } else if ("IMAGE".equalsIgnoreCase(type) || "VIDEO".equalsIgnoreCase(type)) {
-            if (RoleManager.ROLE_OWNER.equalsIgnoreCase(sessionInfo.user.role)) {
+            if (RoleManager.ROLE_ADMIN.equalsIgnoreCase(sessionInfo.user.role)) {
                 mediaList = db.mediaDao().getMediaByTypeSync(type.toUpperCase(), limit, offset);
             } else {
                 mediaList = db.mediaDao().getMediaByTypeAndFoldersSync(type.toUpperCase(), allowedFolderIds, limit, offset);
@@ -366,9 +366,16 @@ public class ApiController {
         String category = params.get("category"); // "IMAGE" or "VIDEO"
 
         AppDatabase db = AppDatabase.getInstance(context);
+        int limit = 200;
+        int offset = 0;
+        try {
+            if (params.containsKey("limit")) limit = Integer.parseInt(params.get("limit"));
+            if (params.containsKey("offset")) offset = Integer.parseInt(params.get("offset"));
+        } catch (Exception ignored) {}
+
         List<MediaEntity> rawList = (query != null && !query.trim().isEmpty()) ?
-                db.mediaDao().searchMediaSync(query.trim()) :
-                db.mediaDao().getMediaByTypeSync(category != null ? category.toUpperCase() : "IMAGE", 200, 0);
+                db.mediaDao().searchMediaSync(query.trim(), limit, offset) :
+                db.mediaDao().getMediaByTypeSync(category != null ? category.toUpperCase() : "IMAGE", limit, offset);
 
         List<JsonObject> items = new ArrayList<>();
         for (MediaEntity m : rawList) {
@@ -418,6 +425,12 @@ public class ApiController {
 
         long mediaId = Long.parseLong(idStr);
         AppDatabase db = AppDatabase.getInstance(context);
+        
+        MediaEntity m = db.mediaDao().getById(mediaId);
+        if (m == null || !AccessControlManager.canAccessMedia(context, sessionInfo.user, m)) {
+            return NanoHTTPD.newFixedLengthResponse(Status.FORBIDDEN, "application/json", gson.toJson(createResponseJson(false, "Forbidden", null)));
+        }
+
         boolean isFav = db.favoriteDao().isFavoriteSync(sessionInfo.user.id, mediaId);
 
         if (isFav) {
@@ -489,6 +502,12 @@ public class ApiController {
         long dur = durStr != null ? Long.parseLong(durStr) : 0;
 
         AppDatabase db = AppDatabase.getInstance(context);
+        
+        MediaEntity m = db.mediaDao().getById(mediaId);
+        if (m == null || !AccessControlManager.canAccessMedia(context, sessionInfo.user, m)) {
+            return NanoHTTPD.newFixedLengthResponse(Status.FORBIDDEN, "application/json", gson.toJson(createResponseJson(false, "Forbidden", null)));
+        }
+
         PlaybackHistoryEntity history = new PlaybackHistoryEntity(sessionInfo.user.id, mediaId, pos, dur, System.currentTimeMillis());
         db.playbackHistoryDao().insertOrUpdate(history);
 
@@ -572,8 +591,8 @@ public class ApiController {
     }
 
     private static Response handleGetAdminDevices(Context context, SessionManager.SessionInfo sessionInfo) {
-        if (!RoleManager.ROLE_OWNER.equalsIgnoreCase(sessionInfo.user.role)) {
-            return NanoHTTPD.newFixedLengthResponse(Status.FORBIDDEN, "application/json", gson.toJson(createResponseJson(false, "Forbidden", null)));
+        if (!PermissionManager.hasPermission(context, sessionInfo.user, AccessPolicy.MANAGE_DEVICES)) {
+            return NanoHTTPD.newFixedLengthResponse(Status.FORBIDDEN, "application/json", gson.toJson(createResponseJson(false, "Manage devices permission required", null)));
         }
 
         AppDatabase db = AppDatabase.getInstance(context);
@@ -597,8 +616,8 @@ public class ApiController {
     }
 
     private static Response handleRevokeSession(Context context, IHTTPSession session, SessionManager.SessionInfo sessionInfo) {
-        if (!RoleManager.ROLE_OWNER.equalsIgnoreCase(sessionInfo.user.role)) {
-            return NanoHTTPD.newFixedLengthResponse(Status.FORBIDDEN, "application/json", gson.toJson(createResponseJson(false, "Forbidden", null)));
+        if (!PermissionManager.hasPermission(context, sessionInfo.user, AccessPolicy.MANAGE_DEVICES)) {
+            return NanoHTTPD.newFixedLengthResponse(Status.FORBIDDEN, "application/json", gson.toJson(createResponseJson(false, "Manage devices permission required", null)));
         }
 
         Map<String, String> params = session.getParms();
@@ -612,8 +631,8 @@ public class ApiController {
     }
 
     private static Response handleBlockDevice(Context context, IHTTPSession session, SessionManager.SessionInfo sessionInfo) {
-        if (!RoleManager.ROLE_OWNER.equalsIgnoreCase(sessionInfo.user.role)) {
-            return NanoHTTPD.newFixedLengthResponse(Status.FORBIDDEN, "application/json", gson.toJson(createResponseJson(false, "Owner permission required", null)));
+        if (!PermissionManager.hasPermission(context, sessionInfo.user, AccessPolicy.MANAGE_DEVICES)) {
+            return NanoHTTPD.newFixedLengthResponse(Status.FORBIDDEN, "application/json", gson.toJson(createResponseJson(false, "Manage devices permission required", null)));
         }
 
         Map<String, String> params = session.getParms();
@@ -632,8 +651,8 @@ public class ApiController {
     }
 
     private static Response handleUnblockDevice(Context context, IHTTPSession session, SessionManager.SessionInfo sessionInfo) {
-        if (!RoleManager.ROLE_OWNER.equalsIgnoreCase(sessionInfo.user.role)) {
-            return NanoHTTPD.newFixedLengthResponse(Status.FORBIDDEN, "application/json", gson.toJson(createResponseJson(false, "Owner permission required", null)));
+        if (!PermissionManager.hasPermission(context, sessionInfo.user, AccessPolicy.MANAGE_DEVICES)) {
+            return NanoHTTPD.newFixedLengthResponse(Status.FORBIDDEN, "application/json", gson.toJson(createResponseJson(false, "Manage devices permission required", null)));
         }
 
         Map<String, String> params = session.getParms();
@@ -651,8 +670,8 @@ public class ApiController {
     }
 
     private static Response handleGetAuditLogs(Context context, SessionManager.SessionInfo sessionInfo) {
-        if (!RoleManager.ROLE_OWNER.equalsIgnoreCase(sessionInfo.user.role)) {
-            return NanoHTTPD.newFixedLengthResponse(Status.FORBIDDEN, "application/json", gson.toJson(createResponseJson(false, "Owner permission required", null)));
+        if (!PermissionManager.hasPermission(context, sessionInfo.user, AccessPolicy.VIEW_LOGS)) {
+            return NanoHTTPD.newFixedLengthResponse(Status.FORBIDDEN, "application/json", gson.toJson(createResponseJson(false, "View logs permission required", null)));
         }
 
         AppDatabase db = AppDatabase.getInstance(context);
@@ -676,8 +695,8 @@ public class ApiController {
     }
 
     private static Response handleClearAuditLogs(Context context, SessionManager.SessionInfo sessionInfo) {
-        if (!RoleManager.ROLE_OWNER.equalsIgnoreCase(sessionInfo.user.role)) {
-            return NanoHTTPD.newFixedLengthResponse(Status.FORBIDDEN, "application/json", gson.toJson(createResponseJson(false, "Owner permission required", null)));
+        if (!PermissionManager.hasPermission(context, sessionInfo.user, AccessPolicy.VIEW_LOGS)) {
+            return NanoHTTPD.newFixedLengthResponse(Status.FORBIDDEN, "application/json", gson.toJson(createResponseJson(false, "View logs permission required", null)));
         }
 
         AppDatabase db = AppDatabase.getInstance(context);
@@ -687,8 +706,8 @@ public class ApiController {
     }
 
     private static Response handleGetActivityLogs(Context context, SessionManager.SessionInfo sessionInfo) {
-        if (!RoleManager.ROLE_OWNER.equalsIgnoreCase(sessionInfo.user.role)) {
-            return NanoHTTPD.newFixedLengthResponse(Status.FORBIDDEN, "application/json", gson.toJson(createResponseJson(false, "Owner permission required", null)));
+        if (!PermissionManager.hasPermission(context, sessionInfo.user, AccessPolicy.VIEW_LOGS)) {
+            return NanoHTTPD.newFixedLengthResponse(Status.FORBIDDEN, "application/json", gson.toJson(createResponseJson(false, "View logs permission required", null)));
         }
 
         AppDatabase db = AppDatabase.getInstance(context);
@@ -714,8 +733,8 @@ public class ApiController {
     }
 
     private static Response handleClearActivityLogs(Context context, SessionManager.SessionInfo sessionInfo) {
-        if (!RoleManager.ROLE_OWNER.equalsIgnoreCase(sessionInfo.user.role)) {
-            return NanoHTTPD.newFixedLengthResponse(Status.FORBIDDEN, "application/json", gson.toJson(createResponseJson(false, "Owner permission required", null)));
+        if (!PermissionManager.hasPermission(context, sessionInfo.user, AccessPolicy.VIEW_LOGS)) {
+            return NanoHTTPD.newFixedLengthResponse(Status.FORBIDDEN, "application/json", gson.toJson(createResponseJson(false, "View logs permission required", null)));
         }
 
         AppDatabase db = AppDatabase.getInstance(context);
@@ -724,8 +743,8 @@ public class ApiController {
     }
 
     private static Response handleCreateBackup(Context context, SessionManager.SessionInfo sessionInfo) {
-        if (!RoleManager.ROLE_OWNER.equalsIgnoreCase(sessionInfo.user.role)) {
-            return NanoHTTPD.newFixedLengthResponse(Status.FORBIDDEN, "application/json", gson.toJson(createResponseJson(false, "Owner permission required", null)));
+        if (!PermissionManager.hasPermission(context, sessionInfo.user, AccessPolicy.MANAGE_BACKUPS)) {
+            return NanoHTTPD.newFixedLengthResponse(Status.FORBIDDEN, "application/json", gson.toJson(createResponseJson(false, "Manage backups permission required", null)));
         }
 
         try {
@@ -738,8 +757,8 @@ public class ApiController {
     }
 
     private static Response handleGetDiagnostics(Context context, SessionManager.SessionInfo sessionInfo) {
-        if (!RoleManager.ROLE_OWNER.equalsIgnoreCase(sessionInfo.user.role)) {
-            return NanoHTTPD.newFixedLengthResponse(Status.FORBIDDEN, "application/json", gson.toJson(createResponseJson(false, "Owner permission required", null)));
+        if (!PermissionManager.hasPermission(context, sessionInfo.user, AccessPolicy.VIEW_LOGS)) {
+            return NanoHTTPD.newFixedLengthResponse(Status.FORBIDDEN, "application/json", gson.toJson(createResponseJson(false, "View logs permission required", null)));
         }
 
         JsonObject health = com.pocketmedia.app.media.DiagnosticsManager.getSystemHealthReport(context);
@@ -747,8 +766,8 @@ public class ApiController {
     }
 
     private static Response handleRepairIndex(Context context, SessionManager.SessionInfo sessionInfo) {
-        if (!RoleManager.ROLE_OWNER.equalsIgnoreCase(sessionInfo.user.role)) {
-            return NanoHTTPD.newFixedLengthResponse(Status.FORBIDDEN, "application/json", gson.toJson(createResponseJson(false, "Owner permission required", null)));
+        if (!PermissionManager.hasPermission(context, sessionInfo.user, AccessPolicy.SERVER_CONFIG)) {
+            return NanoHTTPD.newFixedLengthResponse(Status.FORBIDDEN, "application/json", gson.toJson(createResponseJson(false, "Server config permission required", null)));
         }
 
         com.pocketmedia.app.media.RecoveryManager.repairMediaIndex(context, null);
@@ -775,8 +794,8 @@ public class ApiController {
     }
 
     private static Response handleCreateAlbum(Context context, IHTTPSession session, SessionManager.SessionInfo sessionInfo) {
-        if (!RoleManager.ROLE_OWNER.equalsIgnoreCase(sessionInfo.user.role)) {
-            return NanoHTTPD.newFixedLengthResponse(Status.FORBIDDEN, "application/json", gson.toJson(createResponseJson(false, "Owner permission required", null)));
+        if (!PermissionManager.hasPermission(context, sessionInfo.user, AccessPolicy.SERVER_CONFIG)) {
+            return NanoHTTPD.newFixedLengthResponse(Status.FORBIDDEN, "application/json", gson.toJson(createResponseJson(false, "Server config permission required", null)));
         }
 
         Map<String, String> params = session.getParms();
@@ -797,8 +816,8 @@ public class ApiController {
     }
 
     private static Response handleGetWebsiteVersions(Context context, SessionManager.SessionInfo sessionInfo) {
-        if (!RoleManager.ROLE_OWNER.equalsIgnoreCase(sessionInfo.user.role)) {
-            return NanoHTTPD.newFixedLengthResponse(Status.FORBIDDEN, "application/json", gson.toJson(createResponseJson(false, "Owner permission required", null)));
+        if (!PermissionManager.hasPermission(context, sessionInfo.user, AccessPolicy.SERVER_CONFIG)) {
+            return NanoHTTPD.newFixedLengthResponse(Status.FORBIDDEN, "application/json", gson.toJson(createResponseJson(false, "Server config permission required", null)));
         }
 
         AppDatabase db = AppDatabase.getInstance(context);
@@ -822,8 +841,8 @@ public class ApiController {
     }
 
     private static Response handleRollbackWebsiteConfig(Context context, IHTTPSession session, SessionManager.SessionInfo sessionInfo) {
-        if (!RoleManager.ROLE_OWNER.equalsIgnoreCase(sessionInfo.user.role)) {
-            return NanoHTTPD.newFixedLengthResponse(Status.FORBIDDEN, "application/json", gson.toJson(createResponseJson(false, "Owner permission required", null)));
+        if (!PermissionManager.hasPermission(context, sessionInfo.user, AccessPolicy.SERVER_CONFIG)) {
+            return NanoHTTPD.newFixedLengthResponse(Status.FORBIDDEN, "application/json", gson.toJson(createResponseJson(false, "Server config permission required", null)));
         }
 
         AppDatabase db = AppDatabase.getInstance(context);
@@ -859,8 +878,8 @@ public class ApiController {
     }
 
     private static Response handleImportHostedWebsite(Context context, IHTTPSession session, SessionManager.SessionInfo sessionInfo) {
-        if (!RoleManager.ROLE_OWNER.equalsIgnoreCase(sessionInfo.user.role)) {
-            return NanoHTTPD.newFixedLengthResponse(Status.FORBIDDEN, "application/json", gson.toJson(createResponseJson(false, "Owner permission required", null)));
+        if (!PermissionManager.hasPermission(context, sessionInfo.user, AccessPolicy.SERVER_CONFIG)) {
+            return NanoHTTPD.newFixedLengthResponse(Status.FORBIDDEN, "application/json", gson.toJson(createResponseJson(false, "Server config permission required", null)));
         }
         try {
             Map<String, String> body = new HashMap<>();
@@ -897,8 +916,8 @@ public class ApiController {
     }
 
     private static Response handleUpdateHostedWebsite(Context context, IHTTPSession session, SessionManager.SessionInfo sessionInfo) {
-        if (!RoleManager.ROLE_OWNER.equalsIgnoreCase(sessionInfo.user.role)) {
-            return NanoHTTPD.newFixedLengthResponse(Status.FORBIDDEN, "application/json", gson.toJson(createResponseJson(false, "Owner permission required", null)));
+        if (!PermissionManager.hasPermission(context, sessionInfo.user, AccessPolicy.SERVER_CONFIG)) {
+            return NanoHTTPD.newFixedLengthResponse(Status.FORBIDDEN, "application/json", gson.toJson(createResponseJson(false, "Server config permission required", null)));
         }
         try {
             Map<String, String> body = new HashMap<>();
@@ -929,8 +948,8 @@ public class ApiController {
     }
 
     private static Response handleDeleteHostedWebsite(Context context, IHTTPSession session, SessionManager.SessionInfo sessionInfo) {
-        if (!RoleManager.ROLE_OWNER.equalsIgnoreCase(sessionInfo.user.role)) {
-            return NanoHTTPD.newFixedLengthResponse(Status.FORBIDDEN, "application/json", gson.toJson(createResponseJson(false, "Owner permission required", null)));
+        if (!PermissionManager.hasPermission(context, sessionInfo.user, AccessPolicy.SERVER_CONFIG)) {
+            return NanoHTTPD.newFixedLengthResponse(Status.FORBIDDEN, "application/json", gson.toJson(createResponseJson(false, "Server config permission required", null)));
         }
         try {
             Map<String, String> body = new HashMap<>();

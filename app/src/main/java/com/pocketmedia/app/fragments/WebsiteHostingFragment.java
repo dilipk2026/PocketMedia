@@ -28,7 +28,7 @@ import com.pocketmedia.app.database.WebsiteEntity;
 import com.pocketmedia.app.databinding.FragmentWebsiteHostingBinding;
 import com.pocketmedia.app.databinding.ItemHostedWebsiteBinding;
 import com.pocketmedia.app.network.LocalAddressManager;
-import com.pocketmedia.app.server.ServerConfig;
+import com.pocketmedia.app.server.WebsiteServerConfig;
 import com.pocketmedia.app.storage.UriAccessManager;
 
 import java.util.ArrayList;
@@ -161,7 +161,7 @@ public class WebsiteHostingFragment extends Fragment {
             holder.binding.tvSiteDescription.setText(site.description != null ? site.description : "No description");
 
             String ip = LocalAddressManager.getLocalIpAddress(requireContext());
-            int port = ServerConfig.getPort(requireContext());
+            int port = com.pocketmedia.app.server.WebsiteServerConfig.getPort(requireContext());
             String siteUrl = "http://" + ip + ":" + port + "/sites/" + site.slug + "/";
             holder.binding.tvSiteUrl.setText(siteUrl);
 

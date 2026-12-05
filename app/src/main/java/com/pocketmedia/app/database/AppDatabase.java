@@ -10,7 +10,6 @@ import androidx.room.migration.Migration;
 import androidx.sqlite.db.SupportSQLiteDatabase;
 
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 @Database(
     entities = {
@@ -34,14 +33,19 @@ import java.util.concurrent.Executors;
         PlaylistEntity.class,
         TermuxCommandEntity.class
     },
-    version = 8,
+    version = 9,
     exportSchema = false
 )
 public abstract class AppDatabase extends RoomDatabase {
 
     private static volatile AppDatabase INSTANCE;
-    private static final int NUMBER_OF_THREADS = 4;
-    public static final ExecutorService databaseWriteExecutor = Executors.newFixedThreadPool(NUMBER_OF_THREADS);
+    private static final int NUMBER_OF_THREADS = Math.max(4, Runtime.getRuntime().availableProcessors());
+    public static final ExecutorService databaseWriteExecutor = new java.util.concurrent.ThreadPoolExecutor(
+            NUMBER_OF_THREADS, NUMBER_OF_THREADS,
+            0L, java.util.concurrent.TimeUnit.MILLISECONDS,
+            new java.util.concurrent.ArrayBlockingQueue<>(1000),
+            new java.util.concurrent.ThreadPoolExecutor.CallerRunsPolicy()
+    );
 
     public abstract UserDao userDao();
     public abstract DeviceDao deviceDao();
@@ -120,6 +124,14 @@ public abstract class AppDatabase extends RoomDatabase {
         }
     };
 
+    public static final Migration MIGRATION_8_9 = new Migration(8, 9) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase db) {
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_media_mediaType_folderId` ON `media` (`mediaType`, `folderId`);");
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_media_displayName` ON `media` (`displayName`);");
+        }
+    };
+
     public static AppDatabase getInstance(final Context context) {
         if (INSTANCE == null) {
             synchronized (AppDatabase.class) {
@@ -130,7 +142,7 @@ public abstract class AppDatabase extends RoomDatabase {
                             "pocketmedia_database"
                     )
                     .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
-                    .addMigrations(MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
+                    .addMigrations(MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
                     .addCallback(sRoomDatabaseCallback)
                     .fallbackToDestructiveMigration()
                     .build();

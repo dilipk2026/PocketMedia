@@ -21,9 +21,13 @@ public class DashboardViewModel extends AndroidViewModel {
 
     private final LiveData<Integer> photoCount;
     private final LiveData<Integer> videoCount;
+    private final LiveData<Integer> audioCount;
+    private final LiveData<Integer> totalMediaCount;
+    private final LiveData<Long> totalStorageSizeBytes;
     private final LiveData<Integer> folderCount;
     private final LiveData<Integer> deviceCount;
     private final LiveData<Integer> blockedUserCount;
+    private final LiveData<java.util.List<com.pocketmedia.app.database.ActivityLogEntity>> recentActivityLogs;
 
     public DashboardViewModel(@NonNull Application application) {
         super(application);
@@ -33,9 +37,13 @@ public class DashboardViewModel extends AndroidViewModel {
 
         photoCount = database.mediaDao().getImageCountLiveData();
         videoCount = database.mediaDao().getVideoCountLiveData();
+        audioCount = database.mediaDao().getAudioCountLiveData();
+        totalMediaCount = database.mediaDao().getTotalMediaCountLiveData();
+        totalStorageSizeBytes = database.mediaDao().getTotalStorageSizeBytesLiveData();
         folderCount = database.folderDao().getFolderCount();
         deviceCount = database.deviceDao().getDeviceCount();
         blockedUserCount = database.userDao().getBlockedUserCount();
+        recentActivityLogs = database.activityLogDao().getRecentLogsLiveData(5);
     }
 
     // Media Server Controls
@@ -62,9 +70,13 @@ public class DashboardViewModel extends AndroidViewModel {
 
     public LiveData<Integer> getPhotoCount() { return photoCount; }
     public LiveData<Integer> getVideoCount() { return videoCount; }
+    public LiveData<Integer> getAudioCount() { return audioCount; }
+    public LiveData<Integer> getTotalMediaCount() { return totalMediaCount; }
+    public LiveData<Long> getTotalStorageSizeBytes() { return totalStorageSizeBytes; }
     public LiveData<Integer> getFolderCount() { return folderCount; }
     public LiveData<Integer> getDeviceCount() { return deviceCount; }
     public LiveData<Integer> getBlockedUserCount() { return blockedUserCount; }
+    public LiveData<java.util.List<com.pocketmedia.app.database.ActivityLogEntity>> getRecentActivityLogs() { return recentActivityLogs; }
 
     public LiveData<Boolean> getHasOwnerPassword() { return hasOwnerPassword; }
 

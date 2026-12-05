@@ -51,7 +51,9 @@ public class RecoveryManager {
 
             // 3. Clear logs older than 30 days
             long thirtyDaysAgo = System.currentTimeMillis() - (30L * 24 * 60 * 60 * 1000);
-            AppDatabase.getInstance(context).accessLogDao().deleteLogsOlderThan(thirtyDaysAgo);
+            AppDatabase db = AppDatabase.getInstance(context);
+            db.accessLogDao().deleteLogsOlderThan(thirtyDaysAgo);
+            db.activityLogDao().deleteLogsOlderThan(thirtyDaysAgo);
         });
     }
 }

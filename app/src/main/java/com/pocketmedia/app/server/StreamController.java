@@ -70,6 +70,14 @@ public class StreamController {
         try {
             if (rangeHeader != null && rangeHeader.startsWith("bytes=")) {
                 String rangeValue = rangeHeader.substring(6).trim();
+
+                // Reject multi-range requests safely
+                if (rangeValue.contains(",")) {
+                    Response res = NanoHTTPD.newFixedLengthResponse(Status.RANGE_NOT_SATISFIABLE, "text/plain", "");
+                    res.addHeader("Content-Range", "bytes */" + fileLength);
+                    return res;
+                }
+
                 long start = 0;
                 long end = fileLength - 1;
 
@@ -78,15 +86,25 @@ public class StreamController {
                     String startStr = rangeValue.substring(0, minusIndex).trim();
                     String endStr = rangeValue.substring(minusIndex + 1).trim();
 
-                    if (!startStr.isEmpty()) {
-                        start = Long.parseLong(startStr);
+                    try {
+                        if (!startStr.isEmpty()) {
+                            start = Long.parseLong(startStr);
+                        }
+                        if (!endStr.isEmpty()) {
+                            end = Long.parseLong(endStr);
+                        }
+                    } catch (NumberFormatException e) {
+                        Response res = NanoHTTPD.newFixedLengthResponse(Status.RANGE_NOT_SATISFIABLE, "text/plain", "");
+                        res.addHeader("Content-Range", "bytes */" + fileLength);
+                        return res;
                     }
-                    if (!endStr.isEmpty()) {
-                        end = Long.parseLong(endStr);
-                    }
+                } else {
+                    Response res = NanoHTTPD.newFixedLengthResponse(Status.RANGE_NOT_SATISFIABLE, "text/plain", "");
+                    res.addHeader("Content-Range", "bytes */" + fileLength);
+                    return res;
                 }
 
-                if (start >= fileLength) {
+                if (start >= fileLength || start < 0) {
                     Response res = NanoHTTPD.newFixedLengthResponse(Status.RANGE_NOT_SATISFIABLE, "text/plain", "");
                     res.addHeader("Content-Range", "bytes */" + fileLength);
                     return res;
@@ -96,11 +114,23 @@ public class StreamController {
                     end = fileLength - 1;
                 }
 
+                if (start > end) {
+                    Response res = NanoHTTPD.newFixedLengthResponse(Status.RANGE_NOT_SATISFIABLE, "text/plain", "");
+                    res.addHeader("Content-Range", "bytes */" + fileLength);
+                    return res;
+                }
+
                 long contentLength = (end - start) + 1;
 
-                InputStream is = context.getContentResolver().openInputStream(uri);
+                InputStream is;
+                try {
+                    is = context.getContentResolver().openInputStream(uri);
+                } catch (Exception e) {
+                    return NanoHTTPD.newFixedLengthResponse(Status.NOT_FOUND, "text/plain", "Document unavailable or deleted");
+                }
+                
                 if (is == null) {
-                    return NanoHTTPD.newFixedLengthResponse(Status.NOT_FOUND, "text/plain", "Cannot open stream");
+                    return NanoHTTPD.newFixedLengthResponse(Status.NOT_FOUND, "text/plain", "Document unavailable or deleted");
                 }
 
                 long remaining = start;
@@ -118,16 +148,27 @@ public class StreamController {
                     }
                 }
 
+                if (remaining > 0) {
+                    is.close();
+                    return NanoHTTPD.newFixedLengthResponse(Status.INTERNAL_ERROR, "text/plain", "Error seeking within stream");
+                }
+
                 BandwidthMonitor.recordTransferredBytes(contentLength);
 
                 Response res = NanoHTTPD.newFixedLengthResponse(Status.PARTIAL_CONTENT, mimeType, is, contentLength);
                 res.addHeader("Content-Range", "bytes " + start + "-" + end + "/" + fileLength);
+                res.addHeader("Content-Length", String.valueOf(contentLength));
                 res.addHeader("Accept-Ranges", "bytes");
-                res.addHeader("Cache-Control", "no-cache");
                 return res;
             } else {
                 // Full content request
-                InputStream is = context.getContentResolver().openInputStream(uri);
+                InputStream is;
+                try {
+                    is = context.getContentResolver().openInputStream(uri);
+                } catch (Exception e) {
+                    return NanoHTTPD.newFixedLengthResponse(Status.NOT_FOUND, "text/plain", "Document unavailable or deleted");
+                }
+                
                 if (is == null) {
                     return NanoHTTPD.newFixedLengthResponse(Status.NOT_FOUND, "text/plain", "Cannot open stream");
                 }
@@ -135,6 +176,7 @@ public class StreamController {
                 BandwidthMonitor.recordTransferredBytes(fileLength);
 
                 Response res = NanoHTTPD.newFixedLengthResponse(Status.OK, mimeType, is, fileLength);
+                res.addHeader("Content-Length", String.valueOf(fileLength));
                 res.addHeader("Accept-Ranges", "bytes");
                 return res;
             }

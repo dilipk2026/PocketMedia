@@ -14,7 +14,7 @@ import androidx.room.PrimaryKey;
         childColumns = "folderId",
         onDelete = ForeignKey.CASCADE
     ),
-    indices = {@Index("folderId"), @Index("mediaType"), @Index("documentUri")}
+    indices = {@Index("folderId"), @Index("mediaType"), @Index("documentUri"), @Index(value = {"mediaType", "folderId"}), @Index("displayName")}
 )
 public class MediaEntity {
     @PrimaryKey(autoGenerate = true)

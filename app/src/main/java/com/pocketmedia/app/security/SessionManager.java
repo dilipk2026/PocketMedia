@@ -69,9 +69,11 @@ public class SessionManager {
             return null;
         }
 
-        // Update device last active
-        device.lastActive = now;
-        db.databaseWriteExecutor.execute(() -> deviceDao.update(device));
+        // Update device last active if more than 5 minutes have passed
+        if (now - device.lastActive > 5 * 60 * 1000) {
+            device.lastActive = now;
+            db.databaseWriteExecutor.execute(() -> deviceDao.update(device));
+        }
 
         return new SessionInfo(user, device, session);
     }

@@ -4,9 +4,14 @@
 ![Java 17](https://img.shields.io/badge/Language-Java%2017-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white)
 ![License MIT](https://img.shields.io/badge/License-MIT-6366F1?style=for-the-badge)
 
-# 📱 PocketMedia 2.5 — Personal Media Server & Local Website Hosting Platform
+# 📱 PocketMedia — Personal Media Server & Local Website Hosting Platform
 
-**PocketMedia 2.5** (Version: **1.0.0**, Build: **1**) transforms an Android smartphone into a high-performance personal media server and local network website hosting platform.
+**PocketMedia** (Version: **2.0.0**, Build: **2**) transforms an Android smartphone into a high-performance personal media server and local network website hosting platform.
+
+---
+
+## 🔒 Massive Security & Media Upgrade
+Version `2.0.0` introduces enterprise-grade security overhauls, robust RBAC, incremental ZIP streaming, database transactional backups, ExoPlayer Range Requests, and a complete Material 3 dashboard overhaul. Review [SECURITY.md](SECURITY.md) and [UPGRADE_REPORT.md](UPGRADE_REPORT.md) for full technical breakdowns.
 
 ---
 
@@ -15,7 +20,7 @@
 ### 🚀 Five Dedicated Primary Section Hubs
 PocketMedia features 5 dedicated primary sections for clean, uncluttered navigation:
 
-![PocketMedia 2.5 Navigation Hubs](file:///C:/Users/dilip/AndroidStudioProjects/PocketMedia/app/src/main/res/drawable/ic_app_logo_large.xml)
+![PocketMedia Navigation Hubs](file:///C:/Users/dilip/AndroidStudioProjects/PocketMedia/app/src/main/res/drawable/ic_app_logo_large.xml)
 
 1. **🎬 Media Server Hub (`MediaServerHubFragment`):** Dedicated control panel for photos/videos streaming, MP3 audio playback, gallery, playlists, SAF folders, and Media Server (Port 8080) metrics.
 2. **🌐 Website Hosting Hub (`WebsiteHostingHubFragment`):** Control panel for local web hosting, site templates, domain slugs, in-app web editor, and Website Server (Port 8081) metrics.

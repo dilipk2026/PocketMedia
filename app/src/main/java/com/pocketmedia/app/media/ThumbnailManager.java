@@ -32,7 +32,9 @@ public class ThumbnailManager {
 
         File cacheFile = getDiskCacheFile(context, cacheKey);
         if (cacheFile.exists()) {
-            Bitmap diskBitmap = BitmapFactory.decodeFile(cacheFile.getAbsolutePath());
+            BitmapFactory.Options options = new BitmapFactory.Options();
+            options.inPreferredConfig = Bitmap.Config.RGB_565;
+            Bitmap diskBitmap = BitmapFactory.decodeFile(cacheFile.getAbsolutePath(), options);
             if (diskBitmap != null) {
                 memoryCache.put(cacheKey, diskBitmap);
                 return diskBitmap;
@@ -42,7 +44,7 @@ public class ThumbnailManager {
         Bitmap generated = generateThumbnail(context, uri, mediaType);
         if (generated != null) {
             memoryCache.put(cacheKey, generated);
-            saveToDiskCache(cacheFile, generated);
+            com.pocketmedia.app.database.AppDatabase.databaseWriteExecutor.execute(() -> saveToDiskCache(cacheFile, generated));
         }
         return generated;
     }
@@ -75,6 +77,7 @@ public class ThumbnailManager {
 
                         options.inSampleSize = calculateInSampleSize(options, 320, 320);
                         options.inJustDecodeBounds = false;
+                        options.inPreferredConfig = Bitmap.Config.RGB_565;
 
                         try (InputStream is2 = context.getContentResolver().openInputStream(uri)) {
                             Bitmap sampled = BitmapFactory.decodeStream(is2, null, options);
@@ -90,7 +93,7 @@ public class ThumbnailManager {
 
     private static Bitmap createFallbackThumbnail(String mediaType) {
         try {
-            Bitmap fallback = Bitmap.createBitmap(320, 240, Bitmap.Config.ARGB_8888);
+            Bitmap fallback = Bitmap.createBitmap(320, 240, Bitmap.Config.RGB_565);
             android.graphics.Canvas canvas = new android.graphics.Canvas(fallback);
             android.graphics.Paint paint = new android.graphics.Paint();
             paint.setColor("VIDEO".equalsIgnoreCase(mediaType) ? 0xFF1E293B : 0xFF0F172A);

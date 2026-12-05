@@ -11,9 +11,7 @@ import com.pocketmedia.app.database.MediaEntity;
 import com.pocketmedia.app.database.SettingsEntity;
 import com.pocketmedia.app.database.WebsiteEntity;
 
-import java.io.BufferedReader;
 import java.io.InputStream;
-import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -130,113 +128,172 @@ public class BackupManager {
 
     public static RestoreReport restoreBackupFromStream(Context context, InputStream is) {
         try {
-            BufferedReader reader = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8));
+            long MAX_BACKUP_SIZE = 50 * 1024 * 1024; // 50 MB limits
             StringBuilder sb = new StringBuilder();
-            String line;
-            while ((line = reader.readLine()) != null) {
-                sb.append(line);
+            byte[] buffer = new byte[8192];
+            int bytesRead;
+            long totalBytes = 0;
+            
+            while ((bytesRead = is.read(buffer)) != -1) {
+                totalBytes += bytesRead;
+                if (totalBytes > MAX_BACKUP_SIZE) {
+                    return new RestoreReport(false, "Backup file exceeds maximum allowed size (50MB)", 0, 0, 0);
+                }
+                sb.append(new String(buffer, 0, bytesRead, StandardCharsets.UTF_8));
             }
 
-            JsonObject packageJson = gson.fromJson(sb.toString(), JsonObject.class);
-            if (packageJson == null || !packageJson.has("payload")) {
+            JsonObject packageJson;
+            try {
+                packageJson = gson.fromJson(sb.toString(), JsonObject.class);
+            } catch (Exception e) {
+                return new RestoreReport(false, "Invalid JSON structure or corrupted file", 0, 0, 0);
+            }
+
+            if (packageJson == null || !packageJson.has("payload") || !packageJson.has("checksum")) {
                 return new RestoreReport(false, "Invalid backup package structure", 0, 0, 0);
             }
 
             JsonObject payload = packageJson.getAsJsonObject("payload");
-            String checksum = packageJson.has("checksum") ? packageJson.get("checksum").getAsString() : "";
+            String checksum = packageJson.get("checksum").getAsString();
             String calculatedChecksum = computeSha256(gson.toJson(payload));
 
-            if (!checksum.isEmpty() && !checksum.equalsIgnoreCase(calculatedChecksum)) {
+            if (checksum.isEmpty() || !checksum.equalsIgnoreCase(calculatedChecksum)) {
                 return new RestoreReport(false, "Backup checksum integrity verification failed", 0, 0, 0);
+            }
+
+            if (!payload.has("manifest")) {
+                return new RestoreReport(false, "Missing backup manifest", 0, 0, 0);
+            }
+            
+            JsonObject manifest = payload.getAsJsonObject("manifest");
+            if (manifest.has("app") && !manifest.get("app").getAsString().equals("PocketMedia")) {
+                return new RestoreReport(false, "Backup belongs to a different application", 0, 0, 0);
+            }
+            
+            if (!manifest.has("version")) {
+                return new RestoreReport(false, "Missing backup version", 0, 0, 0);
+            }
+            
+            float version = manifest.get("version").getAsFloat();
+            float CURRENT_VERSION = 4.0f;
+            if (version > CURRENT_VERSION) {
+                return new RestoreReport(false, "Backup version (" + version + ") is newer than supported version (" + CURRENT_VERSION + ")", 0, 0, 0);
             }
 
             AppDatabase db = AppDatabase.getInstance(context);
 
-            int restoredFolders = 0;
-            int restoredMedia = 0;
-            int restoredWebsites = 0;
+            final int[] restoredCounts = new int[3]; // [folders, media, websites]
+            final String[] errorRef = new String[1];
 
-            // Restore Settings
-            if (payload.has("settings")) {
-                JsonObject sJson = payload.getAsJsonObject("settings");
-                SettingsEntity settings = db.settingsDao().getSettingsSync();
-                if (settings == null) {
-                    settings = new SettingsEntity(
-                            sJson.has("websiteTitle") ? sJson.get("websiteTitle").getAsString() : "PocketMedia Cloud",
-                            sJson.has("welcomeMessage") ? sJson.get("welcomeMessage").getAsString() : "Welcome",
-                            sJson.has("accentColor") ? sJson.get("accentColor").getAsString() : "#6366f1",
-                            "date-desc",
-                            "grid",
-                            false,
-                            100L * 1024 * 1024,
-                            System.currentTimeMillis()
-                    );
-                } else {
-                    if (sJson.has("websiteTitle")) settings.websiteTitle = sJson.get("websiteTitle").getAsString();
-                    if (sJson.has("welcomeMessage")) settings.welcomeMessage = sJson.get("welcomeMessage").getAsString();
-                    if (sJson.has("accentColor")) settings.accentColor = sJson.get("accentColor").getAsString();
-                    settings.updatedAt = System.currentTimeMillis();
+            db.runInTransaction(() -> {
+                try {
+                    // Restore Settings
+                    if (payload.has("settings")) {
+                        JsonObject sJson = payload.getAsJsonObject("settings");
+                        SettingsEntity settings = db.settingsDao().getSettingsSync();
+                        if (settings == null) {
+                            settings = new SettingsEntity(
+                                    sJson.has("websiteTitle") ? sJson.get("websiteTitle").getAsString() : "PocketMedia Cloud",
+                                    sJson.has("welcomeMessage") ? sJson.get("welcomeMessage").getAsString() : "Welcome",
+                                    sJson.has("accentColor") ? sJson.get("accentColor").getAsString() : "#6366f1",
+                                    sJson.has("defaultSort") ? sJson.get("defaultSort").getAsString() : "date-desc",
+                                    sJson.has("galleryLayout") ? sJson.get("galleryLayout").getAsString() : "grid",
+                                    false,
+                                    100L * 1024 * 1024,
+                                    System.currentTimeMillis()
+                            );
+                        } else {
+                            if (sJson.has("websiteTitle")) settings.websiteTitle = sJson.get("websiteTitle").getAsString();
+                            if (sJson.has("welcomeMessage")) settings.welcomeMessage = sJson.get("welcomeMessage").getAsString();
+                            if (sJson.has("accentColor")) settings.accentColor = sJson.get("accentColor").getAsString();
+                            if (sJson.has("defaultSort")) settings.defaultSort = sJson.get("defaultSort").getAsString();
+                            if (sJson.has("galleryLayout")) settings.galleryLayout = sJson.get("galleryLayout").getAsString();
+                            settings.updatedAt = System.currentTimeMillis();
+                        }
+                        db.settingsDao().insertOrUpdate(settings);
+                    }
+
+                    // Restore Folders
+                    if (payload.has("folders")) {
+                        JsonArray foldersArr = payload.getAsJsonArray("folders");
+                        long now = System.currentTimeMillis();
+                        for (int i = 0; i < foldersArr.size(); i++) {
+                            JsonObject fJson = foldersArr.get(i).getAsJsonObject();
+                            String treeUri = fJson.get("treeUri").getAsString();
+                            FolderEntity folder = db.folderDao().getByTreeUri(treeUri);
+                            if (folder == null) {
+                                folder = new FolderEntity(
+                                        fJson.get("displayName").getAsString(),
+                                        treeUri,
+                                        fJson.has("sourceType") ? fJson.get("sourceType").getAsString() : "SAF_TREE",
+                                        true,
+                                        fJson.has("fileCount") ? fJson.get("fileCount").getAsInt() : 0,
+                                        fJson.has("totalSizeBytes") ? fJson.get("totalSizeBytes").getAsLong() : 0,
+                                        now,
+                                        now
+                                );
+                                long folderId = db.folderDao().insert(folder);
+                                folder.id = folderId;
+                                restoredCounts[0]++;
+                            }
+                        }
+                    }
+
+                    // Restore Hosted Websites
+                    if (payload.has("hostedWebsites")) {
+                        JsonArray sitesArr = payload.getAsJsonArray("hostedWebsites");
+                        long now = System.currentTimeMillis();
+                        for (int i = 0; i < sitesArr.size(); i++) {
+                            JsonObject wJson = sitesArr.get(i).getAsJsonObject();
+                            String slug = wJson.get("slug").getAsString();
+                            WebsiteEntity existing = db.websiteDao().getBySlugSync(slug);
+                            if (existing == null) {
+                                WebsiteEntity site = new WebsiteEntity(
+                                        wJson.get("name").getAsString(),
+                                        slug,
+                                        wJson.has("description") ? wJson.get("description").getAsString() : "",
+                                        wJson.has("rootTreeUri") && !wJson.get("rootTreeUri").isJsonNull() ? wJson.get("rootTreeUri").getAsString() : null,
+                                        wJson.has("managedPath") && !wJson.get("managedPath").isJsonNull() ? wJson.get("managedPath").getAsString() : null,
+                                        wJson.has("indexFile") ? wJson.get("indexFile").getAsString() : "index.html",
+                                        wJson.has("isEnabled") && wJson.get("isEnabled").getAsBoolean(),
+                                        wJson.has("isPublic") && wJson.get("isPublic").getAsBoolean(),
+                                        wJson.has("spaFallback") && wJson.get("spaFallback").getAsBoolean(),
+                                        now, now, now
+                                );
+                                db.websiteDao().insert(site);
+                                restoredCounts[2]++;
+                            }
+                        }
+                    }
+                } catch (Exception e) {
+                    errorRef[0] = e.getMessage();
+                    throw new RuntimeException("Restore transaction failed", e);
                 }
-                db.settingsDao().insertOrUpdate(settings);
+            });
+
+            if (errorRef[0] != null) {
+                return new RestoreReport(false, "Restore failed and rolled back: " + errorRef[0], 0, 0, 0);
             }
 
-            // Restore Folders & Rescan Media
+            // Rescan media for folders outside of transaction
             if (payload.has("folders")) {
                 JsonArray foldersArr = payload.getAsJsonArray("folders");
-                long now = System.currentTimeMillis();
                 for (int i = 0; i < foldersArr.size(); i++) {
                     JsonObject fJson = foldersArr.get(i).getAsJsonObject();
                     String treeUri = fJson.get("treeUri").getAsString();
                     FolderEntity folder = db.folderDao().getByTreeUri(treeUri);
-                    if (folder == null) {
-                        folder = new FolderEntity(
-                                fJson.get("displayName").getAsString(),
-                                treeUri,
-                                fJson.has("sourceType") ? fJson.get("sourceType").getAsString() : "SAF_TREE",
-                                true,
-                                fJson.has("fileCount") ? fJson.get("fileCount").getAsInt() : 0,
-                                fJson.has("totalSizeBytes") ? fJson.get("totalSizeBytes").getAsLong() : 0,
-                                now,
-                                now
-                        );
-                        long folderId = db.folderDao().insert(folder);
-                        folder.id = folderId;
-                        restoredFolders++;
-                    }
-
-                    int mediaCount = MediaRepository.scanFolderSync(context, folder);
-                    restoredMedia += mediaCount;
-                }
-            }
-
-            // Restore Hosted Websites
-            if (payload.has("hostedWebsites")) {
-                JsonArray sitesArr = payload.getAsJsonArray("hostedWebsites");
-                long now = System.currentTimeMillis();
-                for (int i = 0; i < sitesArr.size(); i++) {
-                    JsonObject wJson = sitesArr.get(i).getAsJsonObject();
-                    String slug = wJson.get("slug").getAsString();
-                    WebsiteEntity existing = db.websiteDao().getBySlugSync(slug);
-                    if (existing == null) {
-                        WebsiteEntity site = new WebsiteEntity(
-                                wJson.get("name").getAsString(),
-                                slug,
-                                wJson.has("description") ? wJson.get("description").getAsString() : "",
-                                wJson.has("rootTreeUri") ? wJson.get("rootTreeUri").getAsString() : null,
-                                wJson.has("managedPath") ? wJson.get("managedPath").getAsString() : null,
-                                wJson.has("indexFile") ? wJson.get("indexFile").getAsString() : "index.html",
-                                wJson.has("isEnabled") && wJson.get("isEnabled").getAsBoolean(),
-                                wJson.has("isPublic") && wJson.get("isPublic").getAsBoolean(),
-                                wJson.has("spaFallback") && wJson.get("spaFallback").getAsBoolean(),
-                                now, now, now
-                        );
-                        db.websiteDao().insert(site);
-                        restoredWebsites++;
+                    if (folder != null) {
+                        try {
+                            int mediaCount = MediaRepository.scanFolderSync(context, folder);
+                            restoredCounts[1] += mediaCount;
+                        } catch (Exception e) {
+                            // Suppress scan exceptions to keep the restore successful
+                        }
                     }
                 }
             }
 
-            return new RestoreReport(true, "Backup restored successfully", restoredFolders, restoredMedia, restoredWebsites);
+            return new RestoreReport(true, "Backup restored successfully", restoredCounts[0], restoredCounts[1], restoredCounts[2]);
         } catch (Exception e) {
             return new RestoreReport(false, "Restore failed: " + e.getMessage(), 0, 0, 0);
         }

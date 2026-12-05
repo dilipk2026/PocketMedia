@@ -12,11 +12,11 @@ import java.util.List;
 public class PermissionManager {
 
     public static boolean hasPermission(Context context, UserEntity user, String permissionName) {
-        if (user == null || "BLOCKED".equalsIgnoreCase(user.status)) {
-            return false;
+        if (user == null || permissionName == null || permissionName.isEmpty() || "BLOCKED".equalsIgnoreCase(user.status)) {
+            return false; // Default to deny
         }
 
-        if (RoleManager.ROLE_OWNER.equalsIgnoreCase(user.role)) {
+        if (RoleManager.ROLE_ADMIN.equalsIgnoreCase(user.role)) {
             return true;
         }
 

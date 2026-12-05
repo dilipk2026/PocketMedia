@@ -23,13 +23,13 @@ import com.pocketmedia.app.R;
 import com.pocketmedia.app.databinding.FragmentWebsitePreviewBinding;
 import com.pocketmedia.app.media.PreviewDeviceMode;
 import com.pocketmedia.app.network.LocalAddressManager;
-import com.pocketmedia.app.server.ServerConfig;
-import com.pocketmedia.app.server.ServerManager;
+import com.pocketmedia.app.server.WebsiteServerConfig;
+import com.pocketmedia.app.server.WebsiteServerManager;
 
 public class WebsitePreviewFragment extends Fragment {
 
     private FragmentWebsitePreviewBinding binding;
-    private String activeUrl = "http://127.0.0.1:8080";
+    private String activeUrl = "http://127.0.0.1:8081";
     private PreviewDeviceMode currentMode = PreviewDeviceMode.DESKTOP;
 
     @Nullable
@@ -46,19 +46,19 @@ public class WebsitePreviewFragment extends Fragment {
         setupWebView();
         setupControls();
 
-        ServerManager serverManager = ServerManager.getInstance(requireContext());
-        if (!Boolean.TRUE.equals(serverManager.getIsRunning().getValue())) {
-            serverManager.startServer();
+        WebsiteServerManager websiteServerManager = WebsiteServerManager.getInstance(requireContext());
+        if (!Boolean.TRUE.equals(websiteServerManager.getIsRunning().getValue())) {
+            websiteServerManager.startServer();
         }
 
-        serverManager.getIsRunning().observe(getViewLifecycleOwner(), isRunning -> {
+        websiteServerManager.getIsRunning().observe(getViewLifecycleOwner(), isRunning -> {
             boolean active = Boolean.TRUE.equals(isRunning);
             if (active) {
                 binding.viewPreviewError.setVisibility(View.GONE);
                 loadWebsiteUrl();
             } else {
                 binding.viewPreviewError.setVisibility(View.VISIBLE);
-                binding.tvErrorDetails.setText("PocketMedia embedded server is starting...");
+                binding.tvErrorDetails.setText("Website hosting server (Port 8081) is starting...");
             }
         });
     }
@@ -127,9 +127,9 @@ public class WebsitePreviewFragment extends Fragment {
         });
 
         binding.btnRetryPreview.setOnClickListener(v -> {
-            ServerManager serverManager = ServerManager.getInstance(requireContext());
-            if (!Boolean.TRUE.equals(serverManager.getIsRunning().getValue())) {
-                serverManager.startServer();
+            WebsiteServerManager websiteServerManager = WebsiteServerManager.getInstance(requireContext());
+            if (!Boolean.TRUE.equals(websiteServerManager.getIsRunning().getValue())) {
+                websiteServerManager.startServer();
             }
             loadWebsiteUrl();
         });
@@ -152,17 +152,17 @@ public class WebsitePreviewFragment extends Fragment {
     }
 
     private void loadWebsiteUrl() {
-        int port = ServerConfig.getPort(requireContext());
+        int port = WebsiteServerConfig.getPort(requireContext());
         String ip = LocalAddressManager.getLocalIpAddress(requireContext());
-        activeUrl = "http://" + ip + ":" + port;
+        activeUrl = "http://" + ip + ":" + port + "/";
 
-        String webViewUrl = "http://127.0.0.1:" + port;
+        String webViewUrl = "http://127.0.0.1:" + port + "/";
 
         if (getArguments() != null && getArguments().containsKey("url")) {
             String customUrl = getArguments().getString("url");
             if (customUrl != null && !customUrl.trim().isEmpty()) {
                 activeUrl = customUrl;
-                webViewUrl = customUrl.replaceFirst("http://[0-9.]+:(" + port + ")", "http://127.0.0.1:$1");
+                webViewUrl = customUrl.replaceAll("http://[0-9.]+:([0-9]+)", "http://127.0.0.1:$1");
             }
         }
 

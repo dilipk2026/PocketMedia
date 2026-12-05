@@ -58,7 +58,7 @@ public class MediaServerHubFragment extends Fragment {
         binding.btnQrShare.setOnClickListener(v -> Navigation.findNavController(v).navigate(R.id.nav_sharing));
         binding.btnOpenGallery.setOnClickListener(v -> Navigation.findNavController(v).navigate(R.id.nav_media));
         binding.btnOpenFolders.setOnClickListener(v -> Navigation.findNavController(v).navigate(R.id.nav_storage));
-        binding.btnOpenPlaylists.setOnClickListener(v -> Navigation.findNavController(v).navigate(R.id.nav_media));
+        binding.btnOpenPlaylists.setOnClickListener(v -> Navigation.findNavController(v).navigate(R.id.nav_playlists));
         binding.btnOpenActivityLogs.setOnClickListener(v -> Navigation.findNavController(v).navigate(R.id.nav_activity_logs));
     }
 

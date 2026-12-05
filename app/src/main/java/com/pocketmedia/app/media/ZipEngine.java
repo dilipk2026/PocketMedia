@@ -17,6 +17,7 @@ public class ZipEngine {
 
     public interface ZipProgressListener {
         void onProgress(int current, int total, String currentFileName);
+        default boolean isCancelled() { return false; }
     }
 
     public static void createZipArchive(Context context, List<MediaEntity> mediaList, OutputStream outputStream, ZipProgressListener listener) throws Exception {
@@ -25,11 +26,15 @@ public class ZipEngine {
         }
 
         Set<String> entryNames = new HashSet<>();
-        try (ZipOutputStream zos = new ZipOutputStream(outputStream)) {
+        try (ZipOutputStream zos = new ZipOutputStream(new java.io.BufferedOutputStream(outputStream))) {
             byte[] buffer = new byte[16384];
             int total = mediaList.size();
 
             for (int i = 0; i < total; i++) {
+                if (listener != null && listener.isCancelled()) {
+                    throw new java.util.concurrent.CancellationException("ZIP archive creation was cancelled.");
+                }
+                
                 MediaEntity media = mediaList.get(i);
                 if (listener != null) {
                     listener.onProgress(i + 1, total, media.displayName);
@@ -54,14 +59,15 @@ public class ZipEngine {
                 zos.putNextEntry(entry);
 
                 try (InputStream is = context.getContentResolver().openInputStream(Uri.parse(media.documentUri))) {
-                    if (is != null) {
-                        int len;
-                        while ((len = is.read(buffer)) > 0) {
-                            zos.write(buffer, 0, len);
-                        }
+                    if (is == null) {
+                        throw new java.io.IOException("Unreadable SAF document, null InputStream for: " + media.displayName);
+                    }
+                    int len;
+                    while ((len = is.read(buffer)) > 0) {
+                        zos.write(buffer, 0, len);
                     }
                 } catch (Exception e) {
-                    e.printStackTrace();
+                    throw new java.io.IOException("Failed to read and archive file: " + media.displayName, e);
                 }
 
                 zos.closeEntry();
@@ -74,7 +80,9 @@ public class ZipEngine {
         if (name == null || name.trim().isEmpty()) {
             return "unnamed_file";
         }
-        String clean = name.replaceAll("[\\\\/:*?\"<>|]", "_");
+        String clean = name.replace('\\', '/');
+        clean = new java.io.File(clean).getName();
+        clean = clean.replaceAll("[\\\\/:*?\"<>|\\x00-\\x1F]", "_");
         clean = clean.replace("..", "_");
         while (clean.startsWith("/")) {
             clean = clean.substring(1);

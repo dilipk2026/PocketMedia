@@ -25,6 +25,9 @@ public interface ActivityLogDao {
     @Query("SELECT * FROM activity_logs WHERE description LIKE '%' || :query || '%' OR eventType LIKE '%' || :query || '%' ORDER BY timestamp DESC LIMIT :limit")
     List<ActivityLogEntity> searchLogsSync(String query, int limit);
 
+    @Query("DELETE FROM activity_logs WHERE timestamp < :cutoffTimestamp")
+    void deleteLogsOlderThan(long cutoffTimestamp);
+
     @Query("DELETE FROM activity_logs")
     void clearAllLogs();
 

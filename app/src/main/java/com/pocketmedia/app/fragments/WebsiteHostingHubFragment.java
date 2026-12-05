@@ -58,7 +58,7 @@ public class WebsiteHostingHubFragment extends Fragment {
         binding.btnPreview.setOnClickListener(v -> Navigation.findNavController(v).navigate(R.id.nav_website_preview));
         binding.btnHostingDashboard.setOnClickListener(v -> Navigation.findNavController(v).navigate(R.id.nav_website_hosting));
         binding.btnWebsiteStudio.setOnClickListener(v -> Navigation.findNavController(v).navigate(R.id.nav_website_studio));
-        binding.btnCodeEditor.setOnClickListener(v -> Navigation.findNavController(v).navigate(R.id.nav_website_hosting));
+        binding.btnCodeEditor.setOnClickListener(v -> Navigation.findNavController(v).navigate(R.id.nav_web_code_editor));
         binding.btnWebsiteSettings.setOnClickListener(v -> Navigation.findNavController(v).navigate(R.id.nav_settings));
     }
 

@@ -4,6 +4,20 @@ All notable changes to the PocketMedia platform across development phases are do
 
 ---
 
+## [2.0.0] - 2026-12-XX
+
+### Added
+- **Security:** Added RBAC separation explicitly walling off `Guest`, `User`, and `Administrator` network domains.
+- **Security:** Hardened Authentication boundaries defaulting PBKDF2 to 100,000 iterations and eliminating query-token leaks.
+- **Security:** Secured API horizontal privilege escalations. Client-side UIDs are cleanly replaced with backend token scopes.
+- **Media:** Implemented robust `StreamController` 206 partial streaming mechanisms enabling ExoPlayer fast-seeking.
+- **Media:** Thumbnails decoded inherently into RGB_565 buffers preventing widespread OOM issues on deep library folders.
+- **App:** Backup/Restore natively wrapped in SQL transactions allowing full rollback states on broken imports.
+- **App:** Incremental ZIP packaging prevents RAM explosion on massive file archives.
+- **UI:** Overhauled Dashboard fragment mapping direct SQLite configurations against Material 3 UI constraints.
+
+---
+
 ## [1.1.0] - 2026-12-03
 
 ### Added
@@ -23,7 +37,7 @@ All notable changes to the PocketMedia platform across development phases are do
 ## [1.0.0] - 2026-12-03
 
 ### Added
-- **Version 1.0.0 Release:** Official production release of PocketMedia 2.5 platform (Version Code 1).
+- **Version 1.0.0 Release:** Official production release of PocketMedia platform (Version Code 1).
 - **Four Dedicated Primary Section Hubs:**
   - **Media Server Hub (`MediaServerHubFragment`):** Streaming, photo/video gallery, playlists, and Port 8080 controls.
   - **Website Hosting Hub (`WebsiteHostingHubFragment`):** Local web hosting, site templates, domain slugs, in-app web editor, and Port 8081 controls.

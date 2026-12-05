@@ -17,7 +17,7 @@ public class AccessControlManager {
             return false;
         }
 
-        if (RoleManager.ROLE_OWNER.equalsIgnoreCase(user.role)) {
+        if (RoleManager.ROLE_ADMIN.equalsIgnoreCase(user.role)) {
             return true;
         }
 
@@ -29,7 +29,7 @@ public class AccessControlManager {
             return false;
         }
 
-        if (RoleManager.ROLE_OWNER.equalsIgnoreCase(user.role)) {
+        if (RoleManager.ROLE_ADMIN.equalsIgnoreCase(user.role)) {
             return true;
         }
 
@@ -37,12 +37,20 @@ public class AccessControlManager {
         FolderAccessDao folderAccessDao = db.folderAccessDao();
 
         Boolean isAllowed = folderAccessDao.isFolderAllowedSync(user.id, folderId);
-        // If not explicitly set, default to allowed for enabled folders unless restricted
-        if (isAllowed == null) {
-            FolderEntity folder = db.folderDao().getById(folderId);
-            return folder != null && folder.isEnabled;
+        
+        // If explicitly set, respect the setting
+        if (isAllowed != null) {
+            return isAllowed;
         }
-        return isAllowed;
+
+        // Guests only get access to explicitly shared media, so default is false for Guests
+        if (RoleManager.ROLE_GUEST.equalsIgnoreCase(user.role)) {
+            return false;
+        }
+
+        // For Users, if not explicitly set, default to allowed for enabled folders unless restricted
+        FolderEntity folder = db.folderDao().getById(folderId);
+        return folder != null && folder.isEnabled;
     }
 
     public static List<Long> getAllowedFolderIds(Context context, UserEntity user) {
@@ -51,7 +59,7 @@ public class AccessControlManager {
             return java.util.Collections.emptyList();
         }
 
-        if (RoleManager.ROLE_OWNER.equalsIgnoreCase(user.role)) {
+        if (RoleManager.ROLE_ADMIN.equalsIgnoreCase(user.role)) {
             List<FolderEntity> folders = db.folderDao().getEnabledFoldersSync();
             List<Long> ids = new java.util.ArrayList<>();
             for (FolderEntity f : folders) {
@@ -60,6 +68,19 @@ public class AccessControlManager {
             return ids;
         }
 
-        return db.folderAccessDao().getAllowedFolderIdsForUserSync(user.id);
+        List<Long> allowedIds = db.folderAccessDao().getAllowedFolderIdsForUserSync(user.id);
+        
+        // If user is a regular User, they also get access to all enabled folders by default
+        if (RoleManager.ROLE_USER.equalsIgnoreCase(user.role)) {
+            List<FolderEntity> folders = db.folderDao().getEnabledFoldersSync();
+            for (FolderEntity f : folders) {
+                Boolean isExplicit = db.folderAccessDao().isFolderAllowedSync(user.id, f.id);
+                if ((isExplicit == null || isExplicit) && !allowedIds.contains(f.id)) {
+                    allowedIds.add(f.id);
+                }
+            }
+        }
+        
+        return allowedIds;
     }
 }
